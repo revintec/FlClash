@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class ProxyManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  const ProxyManager({super.key, required this.child});
+  final SystemProxyQueue? queue;
+
+  const ProxyManager({super.key, required this.queue, required this.child});
 
   @override
   ConsumerState createState() => _ProxyManagerState();
@@ -18,7 +20,7 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
     super.initState();
     ref.listenManual(proxyStateProvider, (prev, next) {
       if (prev != next) {
-        systemProxyQueue?.apply(next);
+        widget.queue?.apply(next);
       }
     }, fireImmediately: true);
   }

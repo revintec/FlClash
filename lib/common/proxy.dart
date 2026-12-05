@@ -40,15 +40,19 @@ class SystemProxyQueue {
   Future<void> _tail = Future.value();
   bool _closed = false;
   bool _applied = false;
+  int _disabledGeneration = 0;
 
   SystemProxyQueue(this._proxy);
 
   Future<void> apply(ProxyState state) {
+    if (!state.systemProxy) _disabledGeneration++;
+    final generation = _disabledGeneration;
     return _enqueue(() async {
       if (_closed) {
         return;
       }
       if (state.isStart && state.systemProxy) {
+        if (generation != _disabledGeneration) return;
         _applied = true;
         if (!await _proxy.start(
           state.port,

@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/proxy.dart';
 import 'package:fl_clash/manager/proxy_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -10,12 +11,36 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
+class _Proxy implements SystemProxy {
+  final starts = <int>[];
+  int stops = 0;
+
+  @override
+  Future<bool> start(
+    int port,
+    List<String> bypassDomain,
+    String? pacScript,
+  ) async {
+    starts.add(port);
+    if (starts.length == 1) throw StateError('failed');
+    return true;
+  }
+
+  @override
+  Future<bool> stop() async {
+    stops++;
+    return true;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late ProviderContainer container;
+  late _Proxy proxy;
 
   setUp(() {
+    proxy = _Proxy();
     container = ProviderContainer();
     globalState.container = container;
   });
@@ -26,8 +51,11 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const TestApp(
-          child: ProxyManager(child: SizedBox(key: Key('child'))),
+        child: TestApp(
+          child: ProxyManager(
+            queue: SystemProxyQueue(proxy),
+            child: const SizedBox(key: Key('child')),
+          ),
         ),
       ),
     );
@@ -77,10 +105,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(proxyStateProvider).isStart, isFalse);
+    expect(proxy.starts, [7890, 7891]);
+    expect(proxy.stops, 1);
     expect(tester.takeException(), null);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'starting and stopping with both toggles off leaves macOS alone',
+    (tester) async {
+      container.read(networkSettingProvider.notifier).value =
+          const NetworkProps(systemProxy: false);
+      container.read(patchClashConfigProvider.notifier).value =
+          const PatchClashConfig().copyWith.tun(enable: false);
+      await pumpProxyManager(tester);
+      container.read(runTimeProvider.notifier).value = 1;
+      await tester.pump();
+      container.read(runTimeProvider.notifier).value = null;
+      await tester.pump();
+      expect(proxy.starts, isEmpty);
+      expect(proxy.stops, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test('a running core reports the mixed port as the proxy target', () {
     container.read(runTimeProvider.notifier).value = 1;

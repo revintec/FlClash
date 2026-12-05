@@ -41,7 +41,9 @@ Widget buildManagerStack({
       ? WindowManager(
           terminateSignals: terminateSignals,
           child: TrayManager(
-            child: HotKeyManager(child: ProxyManager(child: state)),
+            child: HotKeyManager(
+              child: ProxyManager(queue: systemProxyQueue, child: state),
+            ),
           ),
         )
       : AndroidManager(child: TileManager(child: state));

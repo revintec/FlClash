@@ -91,6 +91,17 @@ void main() {
     expect(proxy.calls, isEmpty);
   });
 
+  test('a disabled system proxy never starts a queued native write', () async {
+    final proxy = _FakeProxy();
+    final queue = SystemProxyQueue(proxy);
+    final running = _state(isStart: true);
+    unawaited(queue.apply(running));
+    await queue.apply(running.copyWith(systemProxy: false));
+    await queue.apply(running.copyWith(systemProxy: false, isStart: false));
+    await queue.close();
+    expect(proxy.calls, isEmpty);
+  });
+
   test('tries a failed stop again on close', () async {
     final proxy = _FakeProxy();
     final queue = SystemProxyQueue(proxy);
