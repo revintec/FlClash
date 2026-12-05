@@ -138,6 +138,26 @@
   "tip": "Tip",
   "account": "Account",
   "backup": "Backup",
+  "instanceSync": "Instance sync",
+  "instanceSyncHint": "A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets.",
+  "syncReceive": "Receive settings on utun4",
+  "syncBindFailed": "Could not open the port on utun4",
+  "syncWaiting": "Waiting for utun4",
+  "syncReceiverSettings": "Receiver port and secret",
+  "syncNotAcknowledged": "No acknowledgement from this Mac",
+  "syncAddPeer": "Add a destination",
+  "syncPushAll": "Push settings to all",
+  "syncPortHint": "Enter a port from 1024 to 65535",
+  "syncAddressHint": "Enter a host and port, such as 10.0.0.2:{port} or [fd00::2]:{port}",
+  "@syncAddressHint": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSecretHint": "Use a secret of at least 16 characters",
+  "syncDestination": "Destination",
   "backupSuccess": "Backup successful",
   "noInfo": "No info",
   "pleaseBindWebDAV": "Please bind WebDAV",

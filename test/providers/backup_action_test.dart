@@ -7,7 +7,9 @@ import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,27 @@ import '../helpers/preferences.dart';
 
 Profile _profile(int id, String label) =>
     Profile(id: id, label: label, autoUpdateDuration: Duration.zero);
+
+class _SyncSetup extends SetupAction {
+  bool accept = true;
+  Map<String, String>? appliedSelection;
+
+  @override
+  Future<bool> applyProfile({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? preloadInvoke,
+  }) async {
+    appliedSelection = ref.read(selectedMapProvider);
+    return accept;
+  }
+
+  @override
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    ref.read(runTimeProvider.notifier).value = running ? 0 : null;
+    return true;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +106,66 @@ void main() {
       expect(delivered, isTrue);
       return keptPath;
     }
+
+    test(
+      'a push replaces profiles and applies selections before confirming runtime',
+      () async {
+        final source = buildContainer();
+        source.read(currentProfileIdProvider.notifier).value = 7;
+        source.read(runTimeProvider.notifier).value = 1;
+        await testDatabase.profilesDao.putAll([
+          _profile(
+            7,
+            'Source',
+          ).copyWith(selectedMap: {'group': 'chosen'}).toCompanion(),
+        ]);
+        final path = join(kept.path, 'sync.zip');
+        await actionOf(source).sendSnapshot((archive) async {
+          await File(archive).copy(path);
+          return true;
+        });
+        await testDatabase.deleteProfile(7);
+        await testDatabase.profilesDao.putAll([
+          _profile(9, 'Only on target').toCompanion(),
+        ]);
+        final target = ProviderContainer(
+          overrides: [setupActionProvider.overrideWith(_SyncSetup.new)],
+        );
+        addTearDown(target.dispose);
+        target.listen(configProvider, (_, _) {});
+        target.read(initProvider.notifier).value = true;
+        final setup = target.read(setupActionProvider.notifier) as _SyncSetup;
+        setup.accept = false;
+        expect(await actionOf(target).receiveSnapshot(path), isFalse);
+        expect(target.read(isStartProvider), isFalse);
+        setup.accept = true;
+        expect(await actionOf(target).receiveSnapshot(path), isTrue);
+        expect(target.read(isStartProvider), isTrue);
+        expect(setup.appliedSelection, {'group': 'chosen'});
+        expect(target.read(currentProfileIdProvider), 7);
+        expect(
+          (await testDatabase.profilesDao.query().get()).map((p) => p.id),
+          [7],
+        );
+      },
+    );
+
+    test('an empty snapshot clears receiver-only rows and icon sets', () async {
+      final container = buildContainer();
+      await testDatabase.profilesDao.putAll([
+        _profile(1, 'local').toCompanion(),
+      ]);
+      await testDatabase.iconSetsDao.putAll([
+        const IconSet(id: 1, name: 'local').toCompanion(),
+      ]);
+      await actionOf(container).applyRestore(
+        MigrationData(configMap: configMapOf(container)),
+        RestoreOption.all,
+        mirror: true,
+      );
+      expect(await testDatabase.profilesDao.query().get(), isEmpty);
+      expect(await testDatabase.iconSetsDao.query().get(), isEmpty);
+    });
 
     test('restores the rows, files and settings a backup carries', () async {
       await testDatabase.profilesDao.putAll([

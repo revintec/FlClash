@@ -460,6 +460,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get backup => 'Sauvegarde';
 
   @override
+  String get instanceSync => 'Synchronisation entre instances';
+
+  @override
+  String get instanceSyncHint =>
+      'L’envoi remplace les profils, les proxys sélectionnés, les réglages et l’état de fonctionnement du destinataire. Chaque Mac conserve ses adresses de synchronisation et ses secrets.';
+
+  @override
+  String get syncReceive => 'Recevoir les réglages sur utun4';
+
+  @override
+  String get syncBindFailed => 'Impossible d’ouvrir le port sur utun4';
+
+  @override
+  String get syncWaiting => 'En attente de utun4';
+
+  @override
+  String get syncReceiverSettings => 'Port et secret de réception';
+
+  @override
+  String get syncNotAcknowledged => 'Aucune confirmation de ce Mac';
+
+  @override
+  String get syncAddPeer => 'Ajouter une destination';
+
+  @override
+  String get syncPushAll => 'Envoyer les réglages à tous';
+
+  @override
+  String get syncPortHint => 'Saisissez un port entre 1024 et 65535';
+
+  @override
+  String syncAddressHint(int port) {
+    return 'Saisissez un hôte et un port, par exemple 10.0.0.2:$port ou [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => 'Utilisez un secret d’au moins 16 caractères';
+
+  @override
+  String get syncDestination => 'Destination';
+
+  @override
   String get backupSuccess => 'Sauvegarde réussie';
 
   @override

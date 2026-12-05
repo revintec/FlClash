@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/instance_sync.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/advanced.dart';
@@ -131,7 +132,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final container = ProviderContainer(
-        overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          instanceSyncProvider.overrideWithBuild(
+            (_, _) async => const SyncSettings(),
+          ),
+        ],
       );
       addTearDown(container.dispose);
       globalState.container = container;

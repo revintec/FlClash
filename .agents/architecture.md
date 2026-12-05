@@ -1613,7 +1613,11 @@ directives, so consumers continue to import the same public API:
 - `BackupAction`: backup/restore orchestration over a per-run temp work directory; the view supplies where an archive
   goes (local save, WebDAV upload) or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
   restore without touching the data directory; files, database rows and settings are applied only after the whole
-  archive has been read and validated.
+  archive has been read and validated. A macOS instance push uses a versioned snapshot and exact replacement,
+  including the selected proxies, icon sets, and running state. The receiver acknowledges only after persisting the
+  settings and applying them through `SetupAction`. Its listener port, secret and destination list live in a separate
+  Keychain item. Network.framework requires `utun4` for the listener and authenticates each connection with TLS-PSK;
+  safe mode neither listens nor pushes.
 - `CoreAction`: core lifecycle, initialization, coalesced restart, and post-restart profile/running-state application.
 - `SystemAction`: system integration, tray, coordinated resource cleanup, terminal Core close, exit, and brightness.
 - `StoreAction`: profile storage operations.

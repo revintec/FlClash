@@ -437,6 +437,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backup => 'バックアップ';
 
   @override
+  String get instanceSync => 'インスタンスの同期';
+
+  @override
+  String get instanceSyncHint =>
+      '送信先のプロファイル、プロキシの選択、設定、実行状態を置き換えます。同期先とシークレットは各 Mac に保持されます。';
+
+  @override
+  String get syncReceive => 'utun4 で設定を受信';
+
+  @override
+  String get syncBindFailed => 'utun4 のポートを開けませんでした';
+
+  @override
+  String get syncWaiting => 'utun4 を待機中';
+
+  @override
+  String get syncReceiverSettings => '受信ポートとシークレット';
+
+  @override
+  String get syncNotAcknowledged => 'この Mac からの確認応答がありません';
+
+  @override
+  String get syncAddPeer => '送信先を追加';
+
+  @override
+  String get syncPushAll => 'すべての送信先に設定を送信';
+
+  @override
+  String get syncPortHint => '1024 から 65535 までのポートを入力してください';
+
+  @override
+  String syncAddressHint(int port) {
+    return 'ホストとポートを入力してください（例：10.0.0.2:$port または [fd00::2]:$port）';
+  }
+
+  @override
+  String get syncSecretHint => 'シークレットは 16 文字以上にしてください';
+
+  @override
+  String get syncDestination => '送信先';
+
+  @override
   String get backupSuccess => 'バックアップが完了しました';
 
   @override

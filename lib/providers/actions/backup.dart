@@ -17,6 +17,49 @@ class BackupAction extends _$BackupAction {
     });
   }
 
+  Future<bool> sendSnapshot(BackupDelivery deliver) async {
+    await ref.read(profilesProvider.notifier).pendingWrites;
+    return _withWorkDir(
+      (workDir) async => deliver(
+        await _createArchive(workDir, running: ref.read(isStartProvider)),
+      ),
+    );
+  }
+
+  Future<bool> receiveSnapshot(String archivePath) async {
+    if (!ref.read(initProvider) || ref.read(safeModeProvider)) return false;
+    return _withWorkDir((workDir) async {
+      final stagingDirPath = join(workDir, 'staging');
+      final data = await compute(readInstanceSnapshot, (
+        archivePath: archivePath,
+        stagingDirPath: stagingDirPath,
+      ));
+      final running = data.configMap!['running'] as bool;
+      final profiles = ref.read(profilesProvider.notifier);
+      await profiles.pendingWrites;
+      await applyRestore(
+        data,
+        RestoreOption.all,
+        stagingDirPath: stagingDirPath,
+        mirror: true,
+      );
+      if (!await preferences.saveConfig(ref.read(configProvider))) return false;
+      final setup = ref.read(setupActionProvider.notifier);
+      if (!running &&
+          ref.read(isStartProvider) &&
+          !await setup.setRunning(false)) {
+        return false;
+      }
+      if (!await setup.applyProfile(force: true, silence: true)) return false;
+      if (running &&
+          !ref.read(isStartProvider) &&
+          !await setup.setRunning(true)) {
+        return false;
+      }
+      return ref.read(isStartProvider) == running;
+    });
+  }
+
   Future<bool> restore(RestoreOption option, BackupFetch fetch) {
     return _withWorkDir((workDir) async {
       final archivePath = await fetch(join(workDir, 'download.zip'));
@@ -61,7 +104,7 @@ class BackupAction extends _$BackupAction {
     await Directory(join(homeDirPath, 'restore')).safeDelete(recursive: true);
   }
 
-  Future<String> _createArchive(String workDir) async {
+  Future<String> _createArchive(String workDir, {bool? running}) async {
     final databaseSnapshotPath = join(workDir, backupDatabaseName);
     await database.customStatement('VACUUM INTO ?', [databaseSnapshotPath]);
     final (profileIds, scriptIds, providers, mitmModules) = await (
@@ -71,6 +114,10 @@ class BackupAction extends _$BackupAction {
       database.mitmModulesDao.query().get(),
     ).wait;
     final configMap = ref.read(configProvider).toJson();
+    if (running != null) {
+      configMap['instanceSyncVersion'] = 1;
+      configMap['running'] = running;
+    }
     configMap['version'] = await preferences.getVersion();
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
@@ -93,18 +140,22 @@ class BackupAction extends _$BackupAction {
     MigrationData data,
     RestoreOption option, {
     String? stagingDirPath,
+    bool mirror = false,
   }) async {
     final configMap = data.configMap;
     final config = option == RestoreOption.onlyProfiles || configMap == null
         ? null
+        : mirror
+        ? Config.strictFromJson(configMap)
         : Config.fromJson(configMap);
     final isOverride =
+        mirror ||
         ref.read(appSettingProvider).restoreStrategy ==
-        RestoreStrategy.override;
+            RestoreStrategy.override;
     final previousProviders = await database.clashProvidersDao.query().get();
     final putBack = stagingDirPath == null
         ? null
-        : await _copyStagedFiles(data, stagingDirPath);
+        : await _copyStagedFiles(data, stagingDirPath, mirror: mirror);
     try {
       await database.restore(
         data.profiles,
@@ -117,6 +168,7 @@ class BackupAction extends _$BackupAction {
         proxyDialers: data.proxyDialers,
         mitmModules: data.mitmModules,
         isOverride: isOverride,
+        mirroredIconSets: mirror ? data.iconSets : null,
       );
     } catch (_) {
       await putBack?.call();
@@ -125,6 +177,13 @@ class BackupAction extends _$BackupAction {
     await _clearReplacedProviderCaches(previousProviders);
     await _clearOutdatedCompiledRuleSets(data.clashProviders);
     if (config == null) {
+      await _restoreMitmModules();
+      return;
+    }
+    if (mirror) {
+      await ref.read(profilesProvider.notifier).reloadAfterRestore();
+      ref.invalidate(setupStateProvider);
+      writeConfig(ref, config);
       await _restoreMitmModules();
       return;
     }
@@ -160,8 +219,9 @@ class BackupAction extends _$BackupAction {
   /// is how a restore whose rows fail takes them back out.
   Future<Future<void> Function()> _copyStagedFiles(
     MigrationData data,
-    String stagingDirPath,
-  ) async {
+    String stagingDirPath, {
+    required bool mirror,
+  }) async {
     final homeDirPath = await appPath.homeDirPath;
     final replacedDirPath = join(stagingDirPath, 'replaced');
     final copied = <String, bool>{};
@@ -181,7 +241,8 @@ class BackupAction extends _$BackupAction {
     try {
       for (final entry in BackupEntries.ofData(data)) {
         final staged = File(BackupEntries.resolve(stagingDirPath, entry));
-        if (!await staged.exists()) {
+        final present = await staged.exists();
+        if (!present && !mirror) {
           continue;
         }
         final target = File(BackupEntries.resolve(homeDirPath, entry));
@@ -190,7 +251,11 @@ class BackupAction extends _$BackupAction {
           await target.safeCopy(BackupEntries.resolve(replacedDirPath, entry));
         }
         copied[entry] = replaced;
-        await staged.safeCopy(target.path);
+        if (present) {
+          await staged.safeCopy(target.path);
+        } else if (replaced) {
+          await target.delete();
+        }
       }
     } catch (_) {
       await putBack();

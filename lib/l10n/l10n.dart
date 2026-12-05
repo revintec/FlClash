@@ -942,6 +942,84 @@ abstract class AppLocalizations {
   /// **'Backup'**
   String get backup;
 
+  /// No description provided for @instanceSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance sync'**
+  String get instanceSync;
+
+  /// No description provided for @instanceSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets.'**
+  String get instanceSyncHint;
+
+  /// No description provided for @syncReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive settings on utun4'**
+  String get syncReceive;
+
+  /// No description provided for @syncBindFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the port on utun4'**
+  String get syncBindFailed;
+
+  /// No description provided for @syncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for utun4'**
+  String get syncWaiting;
+
+  /// No description provided for @syncReceiverSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver port and secret'**
+  String get syncReceiverSettings;
+
+  /// No description provided for @syncNotAcknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'No acknowledgement from this Mac'**
+  String get syncNotAcknowledged;
+
+  /// No description provided for @syncAddPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a destination'**
+  String get syncAddPeer;
+
+  /// No description provided for @syncPushAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Push settings to all'**
+  String get syncPushAll;
+
+  /// No description provided for @syncPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1024 to 65535'**
+  String get syncPortHint;
+
+  /// No description provided for @syncAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a host and port, such as 10.0.0.2:{port} or [fd00::2]:{port}'**
+  String syncAddressHint(int port);
+
+  /// No description provided for @syncSecretHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a secret of at least 16 characters'**
+  String get syncSecretHint;
+
+  /// No description provided for @syncDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get syncDestination;
+
   /// No description provided for @backupSuccess.
   ///
   /// In en, this message translates to:

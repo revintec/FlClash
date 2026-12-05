@@ -460,6 +460,48 @@ class AppLocalizationsEs extends AppLocalizations {
   String get backup => 'Copia de seguridad';
 
   @override
+  String get instanceSync => 'Sincronización entre instancias';
+
+  @override
+  String get instanceSyncHint =>
+      'El envío reemplaza los perfiles, las selecciones de proxy, los ajustes y el estado de ejecución del receptor. Cada Mac conserva sus direcciones de sincronización y sus claves.';
+
+  @override
+  String get syncReceive => 'Recibir ajustes en utun4';
+
+  @override
+  String get syncBindFailed => 'No se pudo abrir el puerto en utun4';
+
+  @override
+  String get syncWaiting => 'Esperando a utun4';
+
+  @override
+  String get syncReceiverSettings => 'Puerto y clave de recepción';
+
+  @override
+  String get syncNotAcknowledged => 'Este Mac no confirmó la recepción';
+
+  @override
+  String get syncAddPeer => 'Añadir destino';
+
+  @override
+  String get syncPushAll => 'Enviar los ajustes a todos';
+
+  @override
+  String get syncPortHint => 'Introduce un puerto entre 1024 y 65535';
+
+  @override
+  String syncAddressHint(int port) {
+    return 'Introduce un host y un puerto, como 10.0.0.2:$port o [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => 'Usa una clave de al menos 16 caracteres';
+
+  @override
+  String get syncDestination => 'Destino';
+
+  @override
   String get backupSuccess => 'Copia de seguridad completada';
 
   @override

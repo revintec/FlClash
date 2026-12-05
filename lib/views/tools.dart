@@ -167,7 +167,9 @@ class _BackupItem extends StatelessWidget {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.cloudSync),
       title: Text(context.appLocalizations.backupAndRestore),
-      widget: const BackupAndRestore(),
+      widget: BackupAndRestore(
+        showInstanceSync: system.isMacOS && !safeModeBuild,
+      ),
     );
   }
 }

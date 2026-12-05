@@ -609,9 +609,11 @@ class Database extends _$Database {
     List<CustomProxy> customProxies = const [],
     List<ProxyDialer> proxyDialers = const [],
     List<MitmModule> mitmModules = const [],
+    List<IconSet>? mirroredIconSets,
     bool isOverride = false,
   }) async {
-    if (profiles.isEmpty &&
+    if (mirroredIconSets == null &&
+        profiles.isEmpty &&
         scripts.isEmpty &&
         rules.isEmpty &&
         disabledRules.isEmpty &&
@@ -626,6 +628,13 @@ class Database extends _$Database {
       // Backups taken while foreign keys were off may carry orphaned rows.
       await customStatement('PRAGMA defer_foreign_keys = ON');
       await batch((b) {
+        if (mirroredIconSets != null) {
+          b.deleteAll(iconSets);
+          b.insertAll(
+            iconSets,
+            mirroredIconSets.map((item) => item.toCompanion()).toList(),
+          );
+        }
         if (isOverride) {
           profilesDao.setAllWithBatch(b, profiles);
           scriptsDao.setAllWithBatch(b, scripts);

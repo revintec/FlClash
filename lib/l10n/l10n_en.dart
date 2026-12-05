@@ -452,6 +452,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backup => 'Backup';
 
   @override
+  String get instanceSync => 'Instance sync';
+
+  @override
+  String get instanceSyncHint =>
+      'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets.';
+
+  @override
+  String get syncReceive => 'Receive settings on utun4';
+
+  @override
+  String get syncBindFailed => 'Could not open the port on utun4';
+
+  @override
+  String get syncWaiting => 'Waiting for utun4';
+
+  @override
+  String get syncReceiverSettings => 'Receiver port and secret';
+
+  @override
+  String get syncNotAcknowledged => 'No acknowledgement from this Mac';
+
+  @override
+  String get syncAddPeer => 'Add a destination';
+
+  @override
+  String get syncPushAll => 'Push settings to all';
+
+  @override
+  String get syncPortHint => 'Enter a port from 1024 to 65535';
+
+  @override
+  String syncAddressHint(int port) {
+    return 'Enter a host and port, such as 10.0.0.2:$port or [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => 'Use a secret of at least 16 characters';
+
+  @override
+  String get syncDestination => 'Destination';
+
+  @override
   String get backupSuccess => 'Backup successful';
 
   @override

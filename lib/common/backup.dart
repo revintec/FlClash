@@ -109,6 +109,13 @@ Future<MigrationData> restoreTask(RestoreArchiveRequest request) {
   return compute(_restoreTask, request);
 }
 
+Future<MigrationData> readInstanceSnapshot(RestoreArchiveRequest request) =>
+    readBackupArchive(
+      archivePath: request.archivePath,
+      stagingDirPath: request.stagingDirPath,
+      instanceSnapshot: true,
+    );
+
 Future<MigrationData> _restoreTask(RestoreArchiveRequest request) {
   return readBackupArchive(
     archivePath: request.archivePath,
@@ -147,8 +154,9 @@ Future<void> writeBackupArchive({
 Future<MigrationData> readBackupArchive({
   required String archivePath,
   required String stagingDirPath,
+  bool instanceSnapshot = false,
 }) async {
-  await _extract(archivePath, stagingDirPath);
+  await _extract(archivePath, stagingDirPath, bounded: instanceSnapshot);
   final configFile = File(join(stagingDirPath, configJsonName));
   if (!await configFile.exists()) {
     throw const BackupException(BackupFailure.invalid);
@@ -160,6 +168,13 @@ Future<MigrationData> readBackupArchive({
   }
   if (version > Migration.currentVersion) {
     throw const BackupException(BackupFailure.newerVersion);
+  }
+  if (instanceSnapshot &&
+      (version != Migration.currentVersion ||
+          configMap['instanceSyncVersion'] != 1 ||
+          configMap['running'] is! bool ||
+          !await File(join(stagingDirPath, backupDatabaseName)).exists())) {
+    throw const BackupException(BackupFailure.invalid);
   }
   if (version == 0) {
     return migrateLegacyConfig(
@@ -209,6 +224,7 @@ Future<MigrationData> readBackupArchive({
       database.customProxiesDao.query().get(),
       database.proxyDialers.readable((row) => row.toProxyDialer()).get(),
       database.mitmModulesDao.query().get(),
+      if (instanceSnapshot) database.iconSetsDao.query().get(),
     ]);
     return MigrationData(
       configMap: configMap,
@@ -221,13 +237,18 @@ Future<MigrationData> readBackupArchive({
       customProxies: results[6].cast<CustomProxy>(),
       proxyDialers: results[7].cast<ProxyDialer>(),
       mitmModules: results[8].cast<MitmModule>(),
+      iconSets: instanceSnapshot ? results[9].cast<IconSet>() : const [],
     );
   } finally {
     await database.close();
   }
 }
 
-Future<void> _extract(String archivePath, String stagingDirPath) async {
+Future<void> _extract(
+  String archivePath,
+  String stagingDirPath, {
+  required bool bounded,
+}) async {
   await Directory(stagingDirPath).create(recursive: true);
   final input = InputFileStream(archivePath);
   try {
@@ -235,6 +256,12 @@ Future<void> _extract(String archivePath, String stagingDirPath) async {
     try {
       archive = ZipDecoder().decodeStream(input);
     } on Exception {
+      throw const BackupException(BackupFailure.invalid);
+    }
+    if (bounded &&
+        (archive.files.length > 16384 ||
+            archive.files.fold<int>(0, (sum, file) => sum + file.size) >
+                512 * 1024 * 1024)) {
       throw const BackupException(BackupFailure.invalid);
     }
     for (final file in archive.files) {

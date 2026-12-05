@@ -436,6 +436,48 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backup => '백업';
 
   @override
+  String get instanceSync => '인스턴스 동기화';
+
+  @override
+  String get instanceSyncHint =>
+      '전송하면 수신 측의 프로필, 프록시 선택, 설정 및 실행 상태를 교체합니다. 동기화 주소와 비밀 키는 각 Mac에 그대로 남습니다.';
+
+  @override
+  String get syncReceive => 'utun4에서 설정 받기';
+
+  @override
+  String get syncBindFailed => 'utun4에서 포트를 열 수 없음';
+
+  @override
+  String get syncWaiting => 'utun4 대기 중';
+
+  @override
+  String get syncReceiverSettings => '수신 포트 및 비밀 키';
+
+  @override
+  String get syncNotAcknowledged => '이 Mac에서 확인 응답이 없음';
+
+  @override
+  String get syncAddPeer => '대상 추가';
+
+  @override
+  String get syncPushAll => '모든 대상에 설정 보내기';
+
+  @override
+  String get syncPortHint => '1024~65535 사이의 포트를 입력하세요';
+
+  @override
+  String syncAddressHint(int port) {
+    return '호스트와 포트를 입력하세요. 예: 10.0.0.2:$port 또는 [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => '16자 이상의 비밀 키를 사용하세요';
+
+  @override
+  String get syncDestination => '대상';
+
+  @override
   String get backupSuccess => '백업 완료';
 
   @override

@@ -433,6 +433,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backup => '备份';
 
   @override
+  String get instanceSync => '实例同步';
+
+  @override
+  String get instanceSyncHint =>
+      '推送会替换接收端的配置、代理选择、设置及运行状态。每台 Mac 都保留自己的同步地址和密钥。';
+
+  @override
+  String get syncReceive => '通过 utun4 接收设置';
+
+  @override
+  String get syncBindFailed => '无法在 utun4 上打开端口';
+
+  @override
+  String get syncWaiting => '正在等待 utun4';
+
+  @override
+  String get syncReceiverSettings => '接收端口和密钥';
+
+  @override
+  String get syncNotAcknowledged => '未收到此 Mac 的确认';
+
+  @override
+  String get syncAddPeer => '添加目标';
+
+  @override
+  String get syncPushAll => '向所有目标推送设置';
+
+  @override
+  String get syncPortHint => '请输入 1024 到 65535 之间的端口';
+
+  @override
+  String syncAddressHint(int port) {
+    return '请输入主机和端口，例如 10.0.0.2:$port 或 [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => '密钥至少需要 16 个字符';
+
+  @override
+  String get syncDestination => '目标';
+
+  @override
   String get backupSuccess => '备份成功';
 
   @override

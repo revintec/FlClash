@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+    private var instanceSync: InstanceSyncChannel?
     private var hiddenAtLaunch = false
 
     override func awakeFromNib() {
@@ -10,6 +11,7 @@ class MainFlutterWindow: NSWindow {
         self.contentViewController = flutterViewController
         self.setFrame(windowFrame, display: true)
         
+        instanceSync = InstanceSyncChannel(messenger: flutterViewController.engine.binaryMessenger)
         RegisterGeneratedPlugins(registry: flutterViewController)
         super.awakeFromNib()
     }

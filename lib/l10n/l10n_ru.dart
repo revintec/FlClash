@@ -451,6 +451,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backup => 'Резервное копирование';
 
   @override
+  String get instanceSync => 'Синхронизация экземпляров';
+
+  @override
+  String get instanceSyncHint =>
+      'Отправка заменит профили, выбор прокси, настройки и состояние подключения на принимающем Mac. Адреса синхронизации и секреты у каждого Mac свои.';
+
+  @override
+  String get syncReceive => 'Принимать настройки через utun4';
+
+  @override
+  String get syncBindFailed => 'Не удалось открыть порт на utun4';
+
+  @override
+  String get syncWaiting => 'Ожидание utun4';
+
+  @override
+  String get syncReceiverSettings => 'Порт и секрет получателя';
+
+  @override
+  String get syncNotAcknowledged =>
+      'Этот Mac не подтвердил применение настроек';
+
+  @override
+  String get syncAddPeer => 'Добавить получателя';
+
+  @override
+  String get syncPushAll => 'Отправить настройки всем';
+
+  @override
+  String get syncPortHint => 'Введите порт от 1024 до 65535';
+
+  @override
+  String syncAddressHint(int port) {
+    return 'Введите адрес и порт, например 10.0.0.2:$port или [fd00::2]:$port';
+  }
+
+  @override
+  String get syncSecretHint => 'Используйте секрет длиной не менее 16 символов';
+
+  @override
+  String get syncDestination => 'Получатель';
+
+  @override
   String get backupSuccess => 'Резервная копия создана';
 
   @override
