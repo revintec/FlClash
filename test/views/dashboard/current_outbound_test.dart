@@ -1,3 +1,4 @@
+import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/ip_quality.dart';
 import 'package:fl_clash/common/service_probe.dart'
@@ -82,14 +83,23 @@ Widget _card({DashboardDensity density = DashboardDensity.standard}) =>
     HostScaffold(
       body: Align(
         alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: density.isDesktop ? 600 : 380,
-          height: density.isDesktop ? 208 : null,
-          child: DashboardDensityScope(
-            density: density,
-            scale: 1,
-            child: const CurrentOutboundCard(),
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: density.isDesktop ? 600 : 380,
+              height: switch (density) {
+                DashboardDensity.standard => 208,
+                DashboardDensity.compact => 176,
+                DashboardDensity.mobile => null,
+              },
+              child: DashboardDensityScope(
+                density: density,
+                scale: 1,
+                child: const CurrentOutboundCard(),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -98,10 +108,12 @@ Widget _app(
   Future<IpQuality> Function(Ref ref, String ip) quality, {
   DashboardDensity density = DashboardDensity.standard,
   bool root = false,
+  ({int used, int limit}) meter = (used: 0, limit: 0),
 }) {
   return TestApp(
     locale: const Locale('en'),
     overrides: [
+      usageMeterProvider.overrideWith((_) => Stream.value(meter)),
       profilesProvider.overrideWithValue(const [_profile]),
       suspendProvider.overrideWithValue(false),
       rootAccessProvider.overrideWith((_) async => root),
@@ -126,6 +138,7 @@ Widget _probingApp(
   return TestApp(
     locale: const Locale('en'),
     overrides: [
+      usageMeterProvider.overrideWith((_) => Stream.value((used: 0, limit: 0))),
       profilesProvider.overrideWithValue(const [_profile]),
       routeTrackerProvider.overrideWithBuild(
         (ref, _) => RouteState(
@@ -263,6 +276,9 @@ void main() {
         TestApp(
           locale: const Locale('en'),
           overrides: [
+            usageMeterProvider.overrideWith(
+              (_) => Stream.value((used: 0, limit: 0)),
+            ),
             profilesProvider.overrideWithValue(const [_profile]),
             suspendProvider.overrideWithValue(false),
             outboundIpProbeProvider.overrideWith(_Ips.new),
@@ -336,6 +352,56 @@ void main() {
       expect(find.text('Residential'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'centers the toggle on the exit row with equal edge insets and the quota beneath',
+      (tester) async {
+        for (final density in DashboardDensity.values) {
+          await tester.pumpWidget(
+            _app(
+              (_, _) async => _residential,
+              density: density,
+              meter: (used: 1401 << 29, limit: 900 << 30),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final usage = tester.getRect(find.byTooltip('Proxy usage'));
+          final limit = tester.getRect(find.byTooltip('Usage limit'));
+          final quota = usage.expandToInclude(limit);
+          final toggle = tester.getRect(find.byTooltip('Start'));
+          final card = tester.getRect(find.byType(CurrentOutboundCard));
+          expect(
+            toggle.center.dy,
+            closeTo(tester.getCenter(_clover()).dy, 0.5),
+          );
+          expect(
+            card.right - toggle.right,
+            closeTo(toggle.top - card.top, 0.5),
+          );
+          expect(quota.top, greaterThanOrEqualTo(toggle.bottom));
+          expect(quota.center.dx, closeTo(toggle.center.dx, 0.5));
+          final valueY = tester.getCenter(find.text('Example Broadband')).dy;
+          for (final area in [usage, limit]) {
+            expect(area.center.dy, closeTo(valueY, 0.5), reason: density.name);
+          }
+          final organization = tester
+              .widget<Text>(find.text('Example Broadband'))
+              .style!;
+          for (final amount in ['700.5GB', '900GB']) {
+            final finder = find.text(amount);
+            final style = tester.widget<Text>(finder).style!;
+            expect(style.fontSize, organization.fontSize);
+            expect(style.fontWeight, organization.fontWeight);
+            final text = tester.renderObject<RenderParagraph>(finder);
+            expect(
+              text.didExceedMaxLines,
+              isFalse,
+              reason: '$density: $amount',
+            );
+          }
+        }
+      },
+    );
 
     testWidgets('opens its details from the address, not the card', (
       tester,
@@ -541,8 +607,12 @@ void main() {
     ProviderContainer containerWith({
       List<Profile> profiles = const [_profile],
       bool suspended = false,
+      Stream<({int used, int limit})>? usage,
     }) => ProviderContainer(
       overrides: [
+        usageMeterProvider.overrideWith(
+          (_) => usage ?? Stream.value((used: 0, limit: 0)),
+        ),
         initProvider.overrideWithBuild((_, _) => true),
         profilesProvider.overrideWithValue(profiles),
         outboundIpProbeProvider.overrideWith(_Ips.new),
@@ -576,6 +646,87 @@ void main() {
 
     Finder startButton() =>
         find.byWidgetPredicate((widget) => widget is PressRegion).last;
+
+    for (final glass in [false, true]) {
+      testWidgets('shows the quota cutoff and recovery with glass=$glass', (
+        tester,
+      ) async {
+        final updates = StreamController<({int used, int limit})>();
+        addTearDown(() => unawaited(updates.close()));
+        if (glass) {
+          tester.platformDispatcher.platformBrightnessTestValue =
+              Brightness.dark;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+        }
+        container = containerWith(usage: updates.stream);
+        container.read(runTimeProvider.notifier).value = 1;
+        await pumpCard(tester, glass: glass);
+        final scheme = tester.element(startButton()).colorScheme;
+        final yellow = scheme.brightness == Brightness.dark
+            ? const Color(0xFFFFD60A)
+            : const Color(0xFFFFCC00);
+        Future<void> check(int used, int limit, {required bool reached}) async {
+          updates.add((used: used, limit: limit));
+          await tester.pumpAndSettle();
+          final fill = reached ? yellow : scheme.primary;
+          final glyph = tester.widget<GlyphIcon>(
+            find.descendant(
+              of: startButton(),
+              matching: find.byType(GlyphIcon),
+            ),
+          );
+          expect(glyph.color, reached ? Colors.black : scheme.onPrimary);
+          if (glass) {
+            final pane = tester.widget<LiquidGlass>(
+              find.descendant(
+                of: startButton(),
+                matching: find.byType(LiquidGlass),
+              ),
+            );
+            expect(pane.style.tint, LiquidGlassStyle.tinted(scheme, fill).tint);
+          } else {
+            expect(
+              startButton(),
+              paints
+                ..path(color: fill.withValues(alpha: 0.3))
+                ..path(color: fill),
+            );
+          }
+          final l = tester.element(startButton()).appLocalizations;
+          for (final label in [
+            l.usageLimit,
+            reached ? l.usageBlocked : l.usageProxy,
+          ]) {
+            final amount = tester.widget<Text>(
+              find.descendant(
+                of: find.byTooltip(label),
+                matching: find.byType(Text),
+              ),
+            );
+            expect(
+              amount.style!.color,
+              reached ? scheme.error : scheme.primary,
+            );
+          }
+          expect(
+            tester.widget<Text>(find.text('/')).style!.color,
+            reached ? scheme.error : scheme.onSurfaceVariant,
+          );
+          expect(find.byTooltip('Stop'), findsOneWidget);
+          expect(tester.widget<PressRegion>(startButton()).onTap, isNotNull);
+        }
+
+        await check(99, 100, reached: false);
+        await check(100, 100, reached: true);
+        await check(101, 100, reached: true);
+        await check(101, 120, reached: false);
+        await check(120, 120, reached: true);
+        await check(0, 120, reached: false);
+        await check(120, 0, reached: false);
+      });
+    }
 
     testWidgets('dispatches each toggle through the shared running state', (
       tester,

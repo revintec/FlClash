@@ -22,14 +22,28 @@ func init() {
 	}
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
 		notifyProbeRoute(c)
+		if j := journal.Load(); j != nil {
+			info := c.Info()
+			j.add(&usageEntry{info: info, record: makeUsageRecord(c.ID(), info.Start, info.Metadata, info.Chain.Last(), info.Rule)})
+		}
 		if hasEventListener() {
 			sendMessage(RequestMessage, newRequestInfo(c))
 			watchRequestTraffic(c)
 		}
 	}
 	tunnel.DefaultDialFailureNotify = func(metadata *C.Metadata, rule C.Rule, proxy C.Proxy, err error) {
+		j := journal.Load()
+		if j == nil && !hasEventListener() {
+			return
+		}
+		f := newFailedRequest(metadata, rule, proxy, err, time.Now())
+		if j != nil {
+			r := makeUsageRecord(f.Id, f.Start, metadata, C.Chain(f.Chains).Last(), f.Rule)
+			r.Closed, r.Failure = true, f.Failure.Kind
+			j.add(&usageEntry{record: r})
+		}
 		if hasEventListener() {
-			sendMessage(RequestMessage, newFailedRequest(metadata, rule, proxy, err, time.Now()))
+			sendMessage(RequestMessage, f)
 		}
 	}
 	dns.DefaultQueryNotify = func(record dns.QueryRecord) {

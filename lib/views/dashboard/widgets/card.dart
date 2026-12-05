@@ -197,6 +197,10 @@ class DashboardCardHeader extends StatelessWidget {
   static const height = 24.0;
   static const glyphSize = 18.0;
 
+  static double heightOf(BuildContext context) =>
+      (DashboardDensityScope.of(context).isDesktop ? height : 26.0) *
+      DashboardDensityScope.scaleOf(context);
+
   final Glyph? glyph;
   final String title;
 
@@ -208,7 +212,6 @@ class DashboardCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mobile = !DashboardDensityScope.of(context).isDesktop;
-    final scale = DashboardDensityScope.scaleOf(context);
     final colorScheme = context.colorScheme;
     final iconColor = colorScheme.onSurfaceVariant;
     final style = mobile
@@ -238,7 +241,7 @@ class DashboardCardHeader extends StatelessWidget {
       ],
     );
     return SizedBox(
-      height: (mobile ? 26 : height) * scale,
+      height: heightOf(context),
       child: Row(
         spacing: 8,
         children: [

@@ -45,6 +45,65 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trafficUsage => 'Uso de tráfico';
 
   @override
+  String get usageProxy => 'Tráfico del proxy';
+
+  @override
+  String get usageLimit => 'Límite de tráfico';
+
+  @override
+  String get usageUnlimited => 'Sin límite';
+
+  @override
+  String get usageBlocked =>
+      'Tráfico en pausa. Restablece el consumo o aumenta el límite para reanudarlo.';
+
+  @override
+  String get usageLimitHint => '0 = sin límite';
+
+  @override
+  String get usageLimitInvalid =>
+      'Introduce una cantidad igual o mayor que cero.';
+
+  @override
+  String get usageResetPrompt =>
+      '¿Restablecer el tráfico del proxy a cero? Se conservarán el historial y el límite.';
+
+  @override
+  String get usageAllDates => 'Todas las fechas';
+
+  @override
+  String get usageSelectDate => 'Elegir fecha';
+
+  @override
+  String get usageInvalidDate => 'Introduce una fecha en formato AAAA-MM-DD.';
+
+  @override
+  String get usagePrevious => 'Página anterior';
+
+  @override
+  String get usageNext => 'Página siguiente';
+
+  @override
+  String get usageLastSeen => 'Último registro';
+
+  @override
+  String get usageHistory => 'Historial de tráfico';
+
+  @override
+  String get usageThisDevice => 'Este dispositivo';
+
+  @override
+  String get usagePeerUnavailable =>
+      'No se pudo leer el historial. Comprueba que el otro Mac esté accesible, actualizado y con la sincronización activada.';
+
+  @override
+  String get usageRefresh => 'Actualizar';
+
+  @override
+  String get usageInternalTransport =>
+      'Transporte interno; no se incluye en los totales de tráfico.';
+
+  @override
   String get networkSpeed => 'Velocidad de red';
 
   @override
@@ -464,7 +523,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'El envío reemplaza los perfiles, las selecciones de proxy, los ajustes y el estado de ejecución del receptor. Cada Mac conserva sus direcciones de sincronización y sus claves.';
+      'El envío reemplaza los perfiles, las selecciones de proxy, los ajustes y el estado de ejecución del receptor. Cada Mac conserva sus direcciones de sincronización y sus claves. Los Mac que tengan la clave del receptor también pueden consultar su historial de tráfico.';
 
   @override
   String get syncReceive => 'Recibir ajustes en utun4';

@@ -209,6 +209,7 @@ enum CoreEventType {
   geoUpdate,
   routeChanged,
   dialerLoop,
+  usageQuotaSaved,
 }
 
 enum FindProcessMode { always, strict }
@@ -556,6 +557,7 @@ enum PageLabel {
   tools,
   logs,
   requests,
+  usage,
   resources,
   dns,
 }

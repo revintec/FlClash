@@ -180,6 +180,114 @@ abstract class AppLocalizations {
   /// **'Traffic usage'**
   String get trafficUsage;
 
+  /// No description provided for @usageProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy usage'**
+  String get usageProxy;
+
+  /// No description provided for @usageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limit'**
+  String get usageLimit;
+
+  /// No description provided for @usageUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get usageUnlimited;
+
+  /// No description provided for @usageBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic paused. Reset usage or raise the limit to resume.'**
+  String get usageBlocked;
+
+  /// No description provided for @usageLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 = no limit'**
+  String get usageLimitHint;
+
+  /// No description provided for @usageLimitInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid nonnegative amount.'**
+  String get usageLimitInvalid;
+
+  /// No description provided for @usageResetPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset proxy usage to zero? Your connection history and limit will be kept.'**
+  String get usageResetPrompt;
+
+  /// No description provided for @usageAllDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get usageAllDates;
+
+  /// No description provided for @usageSelectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get usageSelectDate;
+
+  /// No description provided for @usageInvalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a date in YYYY-MM-DD format.'**
+  String get usageInvalidDate;
+
+  /// No description provided for @usagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get usagePrevious;
+
+  /// No description provided for @usageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get usageNext;
+
+  /// No description provided for @usageLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last recorded'**
+  String get usageLastSeen;
+
+  /// No description provided for @usageHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage history'**
+  String get usageHistory;
+
+  /// No description provided for @usageThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get usageThisDevice;
+
+  /// No description provided for @usagePeerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read usage history. Check that the other Mac is reachable, updated, and has Instance Sync enabled.'**
+  String get usagePeerUnavailable;
+
+  /// No description provided for @usageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get usageRefresh;
+
+  /// No description provided for @usageInternalTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transport; excluded from usage totals.'**
+  String get usageInternalTransport;
+
   /// No description provided for @networkSpeed.
   ///
   /// In en, this message translates to:
@@ -951,7 +1059,7 @@ abstract class AppLocalizations {
   /// No description provided for @instanceSyncHint.
   ///
   /// In en, this message translates to:
-  /// **'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets.'**
+  /// **'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets. Macs with the receiver’s secret can also read its usage history.'**
   String get instanceSyncHint;
 
   /// No description provided for @syncReceive.

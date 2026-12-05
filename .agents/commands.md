@@ -14,6 +14,11 @@ Update submodules first. The ClashMeta Go core lives in `core/Clash.Meta/`, the 
 git submodule update --init --recursive
 ```
 
+Desktop and Android builds and `make core-check core-test` apply `core/patches/usage-quota.patch` to the
+submodule working tree. Before standalone Go commands, run `make core-prepare`. To remove just that patch before
+updating the pin, run `git -C core/Clash.Meta apply -R ../patches/usage-quota.patch`. Resolve a conflict with
+local edits before continuing; the preparation step never resets the submodule.
+
 Full package build, including Go core, Flutter, and packaging, runs through `tool/package.dart` (`make package`,
 `make package-android`, with `ARCH=`, `FORM=` and `DRY=1`). Run it with `dart`, not `dart run`, which first runs
 every build hook for the host:

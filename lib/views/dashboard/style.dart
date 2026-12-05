@@ -157,6 +157,9 @@ abstract final class DashboardText {
       .of(context, emphasized: true)
       .copyWith(color: context.colorScheme.onSurfaceVariant);
 
+  static TextStyle statusValue(BuildContext context) =>
+      rowTitle(context).toTabular;
+
   static TextStyle rowTitle(BuildContext context) =>
       AppTextStyle.subheadline.of(context, emphasized: true);
 }

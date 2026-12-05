@@ -321,6 +321,16 @@ abstract class CoreHandlerInterface {
 
   Future<void> resetTraffic() => _commandUnobserved(CoreMethod.trafficReset);
 
+  Future<Map<String, dynamic>> usageQuota({
+    int? limit,
+    bool reset = false,
+    Map<String, int>? seed,
+  }) => _query(
+    CoreMethod.trafficQuota,
+    _json,
+    arguments: {'limit': ?limit, if (reset) 'reset': true, 'seed': ?seed},
+  );
+
   /// Runs [present] where the list is decoded, possibly in another isolate.
   Future<R> getConnectionsWith<R>(R Function(List<TrackerInfo>) present) {
     return _query(

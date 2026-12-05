@@ -1,0 +1,58 @@
+CREATE TABLE usage_connections (
+ id TEXT NOT NULL PRIMARY KEY,
+ started INTEGER NOT NULL,
+ seen INTEGER NOT NULL,
+ app TEXT NOT NULL,
+ host TEXT NOT NULL,
+ source TEXT NOT NULL,
+ port INTEGER NOT NULL,
+ network TEXT NOT NULL,
+ outbound TEXT NOT NULL,
+ rule TEXT NOT NULL,
+ profile TEXT NOT NULL,
+ proxied INTEGER NOT NULL,
+ auxiliary INTEGER NOT NULL,
+ up INTEGER NOT NULL,
+ down INTEGER NOT NULL,
+ closed INTEGER NOT NULL,
+ failure TEXT NOT NULL
+);
+
+CREATE INDEX usage_started ON usage_connections(started DESC, id);
+CREATE INDEX usage_app_started ON usage_connections(app, started DESC, id);
+CREATE TABLE usage_slices (
+ bucket INTEGER NOT NULL,
+ connection TEXT NOT NULL,
+ up INTEGER NOT NULL,
+ down INTEGER NOT NULL,
+ PRIMARY KEY(bucket, connection)
+);
+
+CREATE TABLE usage_apps (
+ app TEXT NOT NULL PRIMARY KEY,
+ sent INTEGER NOT NULL,
+ received INTEGER NOT NULL,
+ connections_count INTEGER NOT NULL
+);
+
+CREATE TABLE usage_meter (
+ id INTEGER NOT NULL PRIMARY KEY CHECK(id = 1),
+ total INTEGER NOT NULL DEFAULT 0,
+ baseline INTEGER NOT NULL DEFAULT 0,
+ quota INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TRIGGER usage_open AFTER INSERT ON usage_connections BEGIN
+ INSERT INTO usage_apps SELECT NEW.app, NEW.up, NEW.down, 1 WHERE NEW.auxiliary = 0
+ ON CONFLICT(app) DO UPDATE SET sent = sent + excluded.sent, received = received + excluded.received, connections_count = connections_count + 1;
+ INSERT INTO usage_slices VALUES (NEW.seen / 300000 * 300000, NEW.id, NEW.up, NEW.down);
+ UPDATE usage_meter SET total = total + NEW.up + NEW.down WHERE id = 1 AND NEW.proxied = 1 AND NEW.auxiliary = 0;
+END;
+
+CREATE TRIGGER usage_grow AFTER UPDATE ON usage_connections
+WHEN NEW.up > OLD.up OR NEW.down > OLD.down BEGIN
+ UPDATE usage_apps SET sent = sent + NEW.up - OLD.up, received = received + NEW.down - OLD.down WHERE app = NEW.app AND NEW.auxiliary = 0;
+ INSERT INTO usage_slices VALUES (NEW.seen / 300000 * 300000, NEW.id, NEW.up - OLD.up, NEW.down - OLD.down)
+ ON CONFLICT(bucket, connection) DO UPDATE SET up = up + excluded.up, down = down + excluded.down;
+ UPDATE usage_meter SET total = total + NEW.up - OLD.up + NEW.down - OLD.down WHERE id = 1 AND NEW.proxied = 1 AND NEW.auxiliary = 0;
+END;

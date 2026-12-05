@@ -1541,6 +1541,23 @@ and Loon subscribe to, kept whole as one JSON column; a record is an icon the us
 never by merely displaying it. A group stores the icon string itself, a URL or a data URI, never a reference to a set,
 so renaming, syncing or deleting a set leaves every group as it was.
 
+Connection history has its own local Drift database, `usage.sqlite`, outside profile backups. The Core journals
+cumulative connection counters to `usage-inbox/` even without a Flutter listener. The host commits each batch before
+removing it; replay advances each connection only by new bytes. Five-minute usage slices preserve when long-running
+connections moved data. An unnamed Inner tracker is mihomo's own DNS or nested proxy transport: retain it in the
+connection list, but exclude it from app totals and the meter so chained proxies do not count a transfer twice.
+The Core owns the dashboard quota in `usage-quota.json`, outside profile and session state. Its proxy byte hook
+counts uploads and downloads. At a positive limit it closes active trackers and denies TCP and UDP without stopping
+listeners or the controller. Resetting, raising the limit above usage, or removing it admits new connections again.
+After replacing its counter file, the Core sends `usageQuotaSaved`. Flutter rereads the file on that event, on
+reconnect, and at the five-second import tick if an event was missed. A delayed event thus reads the latest reset or limit.
+The first upgrade from a SQLite-only meter waits for Flutter to import the old journal and supply its saved reading.
+
+On macOS, Usage history lists the saved Instance Sync destinations alongside the local database. The existing
+TLS-PSK receiver on utun4 accepts bounded `FCU1` history queries separately from `FCS1` settings pushes. It runs
+only the local paginated history query, with calendar dates interpreted on the receiver. Reading a page neither
+applies a settings snapshot nor transfers the database, quota, or peer secrets.
+
 Generated Drift output lives in `lib/database/generated/database.g.dart`. After schema changes, run code generation and add or update focused database tests under `test/database/` when converter or migration behavior changes.
 
 ### Unreadable Stored Data

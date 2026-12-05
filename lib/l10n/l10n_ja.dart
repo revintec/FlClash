@@ -45,6 +45,61 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trafficUsage => 'トラフィック統計';
 
   @override
+  String get usageProxy => 'プロキシ使用量';
+
+  @override
+  String get usageLimit => '使用量の上限';
+
+  @override
+  String get usageUnlimited => '上限なし';
+
+  @override
+  String get usageBlocked => '通信を停止しました。使用量をリセットするか、上限を引き上げると再開します。';
+
+  @override
+  String get usageLimitHint => '0 は上限なし';
+
+  @override
+  String get usageLimitInvalid => '0 以上の有効な値を入力してください。';
+
+  @override
+  String get usageResetPrompt => 'プロキシ使用量をゼロにしますか？接続履歴と上限は保持されます。';
+
+  @override
+  String get usageAllDates => 'すべての日付';
+
+  @override
+  String get usageSelectDate => '日付を選択';
+
+  @override
+  String get usageInvalidDate => 'YYYY-MM-DD 形式で日付を入力してください。';
+
+  @override
+  String get usagePrevious => '前のページ';
+
+  @override
+  String get usageNext => '次のページ';
+
+  @override
+  String get usageLastSeen => '最終記録';
+
+  @override
+  String get usageHistory => '使用履歴';
+
+  @override
+  String get usageThisDevice => 'このデバイス';
+
+  @override
+  String get usagePeerUnavailable =>
+      '使用履歴を取得できません。相手の Mac に接続できること、アプリが最新版であること、インスタンス同期が有効であることを確認してください。';
+
+  @override
+  String get usageRefresh => '更新';
+
+  @override
+  String get usageInternalTransport => '内部通信用の接続です。使用量の合計には含まれません。';
+
+  @override
   String get networkSpeed => 'ネットワーク速度';
 
   @override
@@ -441,7 +496,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      '送信先のプロファイル、プロキシの選択、設定、実行状態を置き換えます。同期先とシークレットは各 Mac に保持されます。';
+      '送信先のプロファイル、プロキシの選択、設定、実行状態を置き換えます。同期先とシークレットは各 Mac に保持されます。受信側のシークレットを持つ Mac は、受信側の使用履歴も閲覧できます。';
 
   @override
   String get syncReceive => 'utun4 で設定を受信';

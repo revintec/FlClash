@@ -6,6 +6,14 @@ import Security
 private let queue = DispatchQueue(label: "FlClash.instanceSync")
 private let limit = 128 * 1024 * 1024
 private let magic = Data("FCS1".utf8)
+private let usageMagic = Data("FCU1".utf8)
+private let queryLimit = 16 * 1024
+private let pageLimit = 2 * 1024 * 1024
+
+private func header(_ tag: Data, _ count: Int) -> Data {
+    var length = UInt32(count).bigEndian
+    return withUnsafeBytes(of: &length) { tag + Data($0) }
+}
 private let pskSuite = tls_ciphersuite_t(rawValue: TLS_PSK_WITH_AES_128_GCM_SHA256)!
 private let ack = Data("OK".utf8)
 
@@ -92,20 +100,25 @@ private final class Transfer {
 
 final class InstanceSync {
     typealias Apply = (String, @escaping (Bool) -> Void) -> Void
+    typealias ReadUsage = (String, @escaping (String?) -> Void) -> Void
     private let apply: Apply
+    private let readUsage: ReadUsage
     private let status: (String) -> Void
     private let interfaceName: String
     private var listener: NWListener?
     private var boundIndex: Int?
     private var timer: DispatchSourceTimer?
-    private var incoming: Transfer?
+    private var incoming = [UUID: Transfer]()
+    private var snapshotID: UUID?
     private var applying = false
     private var lastStatus: String?
 
-    init(interfaceName: String = "utun4", status: @escaping (String) -> Void, apply: @escaping Apply) {
+    init(interfaceName: String = "utun4", status: @escaping (String) -> Void, apply: @escaping Apply,
+         readUsage: @escaping ReadUsage = { _, done in done(nil) }) {
         self.interfaceName = interfaceName
         self.status = status
         self.apply = apply
+        self.readUsage = readUsage
     }
 
     func configure(port: UInt16?, secret: String) {
@@ -126,7 +139,7 @@ final class InstanceSync {
         listener?.cancel()
         listener = nil
         boundIndex = nil
-        incoming?.finish(false)
+        for transfer in Array(incoming.values) { transfer.finish(false) }
     }
 
     private func report(_ value: String) {
@@ -162,7 +175,7 @@ final class InstanceSync {
                 }
             }
             next.newConnectionHandler = { [weak self, weak next] connection in
-                guard let self, let next, listener === next, incoming == nil, !applying else {
+                guard let self, let next, listener === next, incoming.count < 4 else {
                     connection.cancel()
                     return
                 }
@@ -173,16 +186,66 @@ final class InstanceSync {
     }
 
     private func accept(_ connection: NWConnection) {
-        let transfer = Transfer(connection) { [weak self] _ in self?.incoming = nil }
-        incoming = transfer
+        let id = UUID()
+        let transfer = Transfer(connection) { [weak self] _ in
+            self?.incoming[id] = nil
+            if self?.snapshotID == id { self?.snapshotID = nil }
+        }
+        incoming[id] = transfer
         transfer.start {
             transfer.receive(8) { header in
                 let length = header.suffix(4).reduce(0) { ($0 << 8) | Int($1) }
-                guard header.prefix(4) == magic, (1...limit).contains(length) else { transfer.finish(false); return }
+                if header.prefix(4) == usageMagic {
+                    guard (1...queryLimit).contains(length) else { transfer.finish(false); return }
+                    self.receiveUsage(transfer, length)
+                    return
+                }
+                guard header.prefix(4) == magic, (1...limit).contains(length),
+                      self.snapshotID == nil, !self.applying else { transfer.finish(false); return }
+                self.snapshotID = id
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]),
                       let handle = try? FileHandle(forWritingTo: file) else { transfer.finish(false); return }
                 self.receiveFile(transfer, length, file, handle)
+            }
+        }
+    }
+
+    private func receiveUsage(_ transfer: Transfer, _ length: Int) {
+        transfer.receive(length) { bytes in
+            guard let query = String(data: bytes, encoding: .utf8) else { transfer.finish(false); return }
+            self.readUsage(query) { page in
+                queue.async {
+                    guard transfer.active else { return }
+                    guard let page, (1...pageLimit).contains(page.utf8.count) else { transfer.finish(false); return }
+                    let bytes = Data(page.utf8)
+                    transfer.send(header(usageMagic, bytes.count) + bytes) { transfer.finish(true) }
+                }
+            }
+        }
+    }
+
+    static func queryUsage(host: String, port: UInt16, secret: String, query: String,
+                           completion: @escaping (String?) -> Void) {
+        queue.async {
+            guard let port = NWEndpoint.Port(rawValue: port), port.rawValue > 0, secret.utf8.count >= 16,
+                  (1...queryLimit).contains(query.utf8.count) else { completion(nil); return }
+            let request = Data(query.utf8)
+            var page: String?
+            let transfer = Transfer(NWConnection(host: NWEndpoint.Host(host), port: port, using: parameters(secret))) {
+                completion($0 ? page : nil)
+            }
+            transfer.start {
+                transfer.send(header(usageMagic, request.count) + request) {
+                    transfer.receive(8) { response in
+                        let size = response.suffix(4).reduce(0) { ($0 << 8) | Int($1) }
+                        guard response.prefix(4) == usageMagic, (1...pageLimit).contains(size) else { transfer.finish(false); return }
+                        transfer.receive(size) { data in
+                            page = String(data: data, encoding: .utf8)
+                            transfer.finish(page != nil)
+                        }
+                    }
+                }
             }
         }
     }

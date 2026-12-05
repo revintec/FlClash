@@ -43,6 +43,7 @@ void main() {
         PageLabel.proxies,
         PageLabel.profiles,
         PageLabel.requests,
+        PageLabel.usage,
         PageLabel.tools,
       ]);
     }

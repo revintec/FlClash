@@ -10,6 +10,7 @@ part 'generated/core.g.dart';
 abstract class SetupParams with _$SetupParams {
   const factory SetupParams({
     @JsonKey(includeIfNull: false) SetupBase? base,
+    @JsonKey(name: 'usage-profile', includeIfNull: false) String? usageProfile,
     @JsonKey(name: 'selected-map') required Map<String, String> selectedMap,
     required CoreOptions options,
   }) = _SetupParams;

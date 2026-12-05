@@ -3,6 +3,34 @@ import XCTest
 @testable import FlClash
 
 final class RunnerTests: XCTestCase {
+    func testUsageQueryRequiresReceiverSecretAndNeverAppliesSettings() throws {
+        let secret = UUID().uuidString
+        let port = UInt16.random(in: 49152...65535)
+        let ready = expectation(description: "usage receiver ready")
+        let query = #"{"byApp":false,"search":"office","page":2}"#
+        let page = #"[{"app":"Browser","up":42,"down":100}]"#
+        var queries = 0
+        let sync = InstanceSync(interfaceName: "lo0", status: {
+            if $0 == "ready" { ready.fulfill() }
+        }, apply: { _, done in XCTFail("usage query applied settings"); done(false) }, readUsage: { request, done in
+            XCTAssertEqual(request, query)
+            queries += 1
+            done(page)
+        })
+        sync.configure(port: port, secret: secret)
+        defer { sync.configure(port: nil, secret: "") }
+        wait(for: [ready], timeout: 5)
+        for (key, expected) in [(UUID().uuidString, nil as String?), (secret, page)] {
+            let done = expectation(description: "usage response")
+            InstanceSync.queryUsage(host: "127.0.0.1", port: port, secret: key, query: query) {
+                XCTAssertEqual($0, expected)
+                done.fulfill()
+            }
+            wait(for: [done], timeout: 15)
+        }
+        XCTAssertEqual(queries, 1)
+    }
+
     func testMissingInterfaceDoesNotOpenTheReceiverOnLoopback() throws {
         let unavailable = expectation(description: "waiting for the configured interface")
         let completed = expectation(description: "connection refused")

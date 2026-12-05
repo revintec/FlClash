@@ -45,6 +45,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trafficUsage => 'Traffic usage';
 
   @override
+  String get usageProxy => 'Proxy usage';
+
+  @override
+  String get usageLimit => 'Usage limit';
+
+  @override
+  String get usageUnlimited => 'No limit';
+
+  @override
+  String get usageBlocked =>
+      'Traffic paused. Reset usage or raise the limit to resume.';
+
+  @override
+  String get usageLimitHint => '0 = no limit';
+
+  @override
+  String get usageLimitInvalid => 'Enter a valid nonnegative amount.';
+
+  @override
+  String get usageResetPrompt =>
+      'Reset proxy usage to zero? Your connection history and limit will be kept.';
+
+  @override
+  String get usageAllDates => 'All dates';
+
+  @override
+  String get usageSelectDate => 'Choose date';
+
+  @override
+  String get usageInvalidDate => 'Enter a date in YYYY-MM-DD format.';
+
+  @override
+  String get usagePrevious => 'Previous page';
+
+  @override
+  String get usageNext => 'Next page';
+
+  @override
+  String get usageLastSeen => 'Last recorded';
+
+  @override
+  String get usageHistory => 'Usage history';
+
+  @override
+  String get usageThisDevice => 'This device';
+
+  @override
+  String get usagePeerUnavailable =>
+      'Couldn’t read usage history. Check that the other Mac is reachable, updated, and has Instance Sync enabled.';
+
+  @override
+  String get usageRefresh => 'Refresh';
+
+  @override
+  String get usageInternalTransport =>
+      'Internal transport; excluded from usage totals.';
+
+  @override
   String get networkSpeed => 'Network speed';
 
   @override
@@ -456,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets.';
+      'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets. Macs with the receiver’s secret can also read its usage history.';
 
   @override
   String get syncReceive => 'Receive settings on utun4';

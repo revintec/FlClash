@@ -10,6 +10,11 @@ final class InstanceSyncChannel {
             guard let self else { done(false); return }
             self.channel.invokeMethod("apply", arguments: path) { value in done(value as? Bool == true) }
         }
+    }, readUsage: { [weak self] query, done in
+        DispatchQueue.main.async {
+            guard let self else { done(nil); return }
+            self.channel.invokeMethod("readUsage", arguments: query) { value in done(value as? String) }
+        }
     })
 
     init(messenger: FlutterBinaryMessenger) {
@@ -29,6 +34,13 @@ final class InstanceSyncChannel {
                   let path = args?["path"] as? String else { result(false); return }
             InstanceSync.push(host: host, port: port, secret: secret, path: path) { ok in
                 DispatchQueue.main.async { result(ok) }
+            }
+        case "queryUsage":
+            guard let host = args?["host"] as? String, let number = args?["port"] as? Int,
+                  let port = UInt16(exactly: number), let secret = args?["secret"] as? String,
+                  let query = args?["query"] as? String else { result(nil); return }
+            InstanceSync.queryUsage(host: host, port: port, secret: secret, query: query) { page in
+                DispatchQueue.main.async { result(page) }
             }
         case "load", "save":
             let value = call.arguments as? String

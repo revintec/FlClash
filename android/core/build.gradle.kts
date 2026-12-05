@@ -129,6 +129,11 @@ abstract class GomobileBind : DefaultTask() {
         execOperations.exec {
             workingDir(moduleDirectory)
             environment("PATH", path)
+            commandLine(go, "run", "./patches/apply.go")
+        }
+        execOperations.exec {
+            workingDir(moduleDirectory)
+            environment("PATH", path)
             commandLine(go, "build", "-o", tools.path + File.separator, "golang.org/x/mobile/cmd/gomobile", "golang.org/x/mobile/cmd/gobind")
         }
         // gomobile links the library as the main package of a module it generates, whose go line is the toolchain's,

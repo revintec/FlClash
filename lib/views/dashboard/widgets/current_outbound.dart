@@ -10,22 +10,25 @@ import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
+import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/prism_ui.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
-import 'package:prism_ui/prism_ui.dart';
+import 'usage_quota.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
 bool isBuiltinOutbound(String name) => _builtinOutbounds.contains(name);
 
 const _ipMask = '*****';
+const _ipChipGap = 4.0;
 
 const _decorationGrowth = 0.12;
 
@@ -86,6 +89,20 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
         qualityState != null && quality == null && qualityState.isLoading;
     final loading = ipInfo == null ? !failed : qualityLoading;
     final metrics = _OutboundMetrics.of(density);
+    final padding = metrics.padding.resolve(TextDirection.ltr);
+    final ipHeight =
+        metrics.ip.leading * DashboardDensityScope.scaleOf(context);
+    final exitHeight = math.max(
+      metrics.badgeSize,
+      ipHeight + _ipChipGap + _chipHeight(!density.isDesktop),
+    );
+    final controlAxis =
+        padding.top +
+        DashboardCardHeader.heightOf(context) +
+        metrics.ipTop +
+        exitHeight / 2;
+    final buttonInset = controlAxis - metrics.buttonSize / 2;
+    final controlWidth = 2 * (controlAxis - padding.right);
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
@@ -94,6 +111,47 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
         : isStart
         ? (appLocalizations.running, DashboardChipTone.ok)
         : (appLocalizations.notRunning, DashboardChipTone.idle);
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DashboardCardHeader(
+          glyph: AppGlyphs.status,
+          title: appLocalizations.status,
+          leading: [
+            Flexible(
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: DashboardChip(
+                  label: chipLabel,
+                  tone: chipTone,
+                  dot: isStart,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: metrics.ipTop),
+        _ExitRow(
+          info: ipInfo,
+          failed: failed,
+          loading: loading,
+          checking: phase == ProbePhase.probing || qualityLoading,
+          onRefresh: () => _refresh(ipInfo?.ip),
+          quality: quality,
+          active: isStart,
+          metrics: metrics,
+          ipHeight: ipHeight,
+          large: !density.isDesktop,
+        ),
+      ],
+    );
+    final toggle = _StartToggle(
+      size: metrics.buttonSize,
+      enabled: hasProfile,
+      running: isStart,
+      suspended: suspended,
+    );
     return TweenAnimationBuilder<double>(
       tween: Tween(end: rootAccess ? 1 : 0),
       duration: context.motionDuration(commonDuration),
@@ -154,62 +212,33 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
           ),
           Padding(
             padding: metrics.padding,
-            child: Row(
-              spacing: metrics.gap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DashboardCardHeader(
-                        glyph: AppGlyphs.status,
-                        title: appLocalizations.status,
-                        leading: [
-                          DashboardChip(
-                            label: chipLabel,
-                            tone: chipTone,
-                            dot: isStart,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: metrics.ipTop),
-                      _ExitRow(
-                        info: ipInfo,
-                        failed: failed,
-                        loading: loading,
-                        checking: phase == ProbePhase.probing || qualityLoading,
-                        onRefresh: () => _refresh(ipInfo?.ip),
-                        quality: quality,
-                        active: isStart,
-                        metrics: metrics,
-                        large: !density.isDesktop,
-                      ),
-                      if (density.isDesktop)
-                        const Spacer()
-                      else
-                        const SizedBox(height: 16),
-                      _Cells(
-                        quality: quality,
-                        loading: loading,
-                        active: isStart && !suspended,
-                        gap: metrics.cellGap,
-                      ),
-                    ],
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    end: controlWidth + metrics.gap,
                   ),
+                  child: details,
                 ),
-                SizedBox(
-                  width: metrics.buttonSlot,
-                  child: Center(
-                    child: _StartToggle(
-                      size: metrics.buttonSize,
-                      enabled: hasProfile,
-                      running: isStart,
-                      suspended: suspended,
-                    ),
-                  ),
+                if (density.isDesktop)
+                  const Spacer()
+                else
+                  const SizedBox(height: 16),
+                _Cells(
+                  quality: quality,
+                  loading: loading,
+                  active: isStart && !suspended,
+                  gap: metrics.cellGap,
+                  controlWidth: controlWidth,
                 ),
               ],
             ),
+          ),
+          PositionedDirectional(
+            top: buttonInset,
+            end: buttonInset,
+            child: toggle,
           ),
         ],
       ),
@@ -226,7 +255,6 @@ class _OutboundMetrics {
     required this.badgeSize,
     required this.ip,
     required this.buttonSize,
-    required this.buttonSlot,
     required this.decorationSize,
     required this.decorationEnd,
     required this.decorationTop,
@@ -241,7 +269,6 @@ class _OutboundMetrics {
       badgeSize: 48,
       ip: AppTextStyle.title1,
       buttonSize: 104,
-      buttonSlot: 120,
       decorationSize: 290,
       decorationEnd: -64,
       decorationTop: -87,
@@ -254,7 +281,6 @@ class _OutboundMetrics {
       badgeSize: 40,
       ip: AppTextStyle.title2,
       buttonSize: 84,
-      buttonSlot: 100,
       decorationSize: 250,
       decorationEnd: -64,
       decorationTop: -75,
@@ -267,7 +293,6 @@ class _OutboundMetrics {
       badgeSize: 48,
       ip: AppTextStyle.title2,
       buttonSize: 88,
-      buttonSlot: 88,
       decorationSize: 240,
       decorationEnd: -60,
       decorationTop: -66,
@@ -281,7 +306,6 @@ class _OutboundMetrics {
   final double badgeSize;
   final AppTextStyle ip;
   final double buttonSize;
-  final double buttonSlot;
   final double decorationSize;
   final double decorationEnd;
   final double decorationTop;
@@ -297,6 +321,7 @@ class _ExitRow extends StatelessWidget {
     required this.quality,
     required this.active,
     required this.metrics,
+    required this.ipHeight,
     required this.large,
   });
 
@@ -308,6 +333,7 @@ class _ExitRow extends StatelessWidget {
   final IpQuality? quality;
   final bool active;
   final _OutboundMetrics metrics;
+  final double ipHeight;
   final bool large;
 
   @override
@@ -357,14 +383,13 @@ class _ExitRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                height:
-                    metrics.ip.leading * DashboardDensityScope.scaleOf(context),
+                height: ipHeight,
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: ip,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: _ipChipGap),
               if (failed)
                 SizedBox(
                   height: _chipHeight(large),
@@ -422,6 +447,31 @@ class _IpChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final quality = this.quality;
     final height = _chipHeight(large);
+    final chips = switch (quality) {
+      final quality? => [
+        DashboardChip(label: quality.type.label(context), large: large),
+        DashboardChip(
+          label:
+              '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
+          tone: switch (quality.level) {
+            IpQualityLevel.good => DashboardChipTone.ok,
+            IpQualityLevel.normal => DashboardChipTone.idle,
+            IpQualityLevel.risky => DashboardChipTone.warn,
+          },
+          large: large,
+        ),
+      ],
+      null when loading => [
+        for (final width in _chipSkeletonWidths)
+          SkeletonPill(width: width, height: height),
+      ],
+      null => [
+        DashboardChip(
+          label: context.appLocalizations.ipTypeUnknown,
+          large: large,
+        ),
+      ],
+    };
     // Chips that do not fit wrap onto a clipped second line; the details
     // sheet still lists them all.
     return SizedBox(
@@ -430,31 +480,10 @@ class _IpChips extends StatelessWidget {
         child: Wrap(
           spacing: 6,
           runSpacing: height,
-          children: switch (quality) {
-            final quality? => [
-              DashboardChip(label: quality.type.label(context), large: large),
-              DashboardChip(
-                label:
-                    '${context.appLocalizations.ipQualityShort} ${quality.level.label(context)}',
-                tone: switch (quality.level) {
-                  IpQualityLevel.good => DashboardChipTone.ok,
-                  IpQualityLevel.normal => DashboardChipTone.idle,
-                  IpQualityLevel.risky => DashboardChipTone.warn,
-                },
-                large: large,
-              ),
-            ],
-            null when loading => [
-              for (final width in _chipSkeletonWidths)
-                SkeletonPill(width: width, height: height),
-            ],
-            null => [
-              DashboardChip(
-                label: context.appLocalizations.ipTypeUnknown,
-                large: large,
-              ),
-            ],
-          },
+          children: [
+            for (final chip in chips)
+              FittedBox(fit: BoxFit.scaleDown, child: chip),
+          ],
         ),
       ),
     );
@@ -591,70 +620,80 @@ class _Cells extends StatelessWidget {
     required this.loading,
     required this.active,
     required this.gap,
+    required this.controlWidth,
   });
 
   final IpQuality? quality;
   final bool loading;
   final bool active;
   final double gap;
+  final double controlWidth;
 
   @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
+    final l = context.appLocalizations;
     final organization = switch (quality) {
       IpQuality(organization: final name?) when name.isNotEmpty => name,
       IpQuality(asn: final asn?) => 'AS$asn',
       _ => null,
     };
-    return Row(
-      spacing: gap,
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: DashboardText.label(context),
+      ),
+    );
+    Widget spaced(Widget child) => Padding(
+      padding: EdgeInsetsDirectional.only(end: gap),
+      child: child,
+    );
+    return Table(
+      columnWidths: {
+        0: const IntrinsicColumnWidth(),
+        1: const FlexColumnWidth(),
+        2: FixedColumnWidth(controlWidth),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        _Cell(
-          label: appLocalizations.runTime,
-          value: active ? const _RunTimeValue() : const _Placeholder(),
+        TableRow(
+          children: [
+            spaced(label(l.runTime)),
+            label(l.ipOrganization),
+            const SizedBox.shrink(),
+          ],
         ),
-        Flexible(
-          child: _Cell(
-            label: appLocalizations.ipOrganization,
-            value: organization != null
+        TableRow(
+          children: [
+            spaced(active ? const _RunTimeValue() : const _Placeholder()),
+            organization != null
                 ? _CellText(organization)
                 : loading
-                ? SkeletonText(width: 96, style: _cellStyle(context))
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SkeletonText(
+                      width: 96,
+                      style: DashboardText.statusValue(context),
+                    ),
+                  )
                 : const _Placeholder(),
-          ),
+            const TableCell(
+              verticalAlignment: TableCellVerticalAlignment.fill,
+              child: OverflowBox(
+                minWidth: 0,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: UsageQuota(),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
-
-class _Cell extends StatelessWidget {
-  const _Cell({required this.label, required this.value});
-
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DashboardText.label(context),
-        ),
-        const SizedBox(height: 2),
-        value,
-      ],
-    );
-  }
-}
-
-TextStyle _cellStyle(BuildContext context) =>
-    AppTextStyle.subheadline.of(context, emphasized: true).toTabular;
 
 class _CellText extends StatelessWidget {
   const _CellText(this.text);
@@ -667,7 +706,7 @@ class _CellText extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: _cellStyle(context),
+      style: DashboardText.statusValue(context),
     );
   }
 }
@@ -677,7 +716,7 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text('—', maxLines: 1, style: _cellStyle(context));
+    return Text('—', maxLines: 1, style: DashboardText.statusValue(context));
   }
 }
 
@@ -770,10 +809,22 @@ class _StartToggleState extends ConsumerState<_StartToggle>
     final glass = LiquidGlassScope.of(context);
     final size = widget.size;
     final enabled = widget.enabled;
-    final fill = enabled
-        ? colorScheme.primary
-        : DashboardColors.of(context).tone2;
-    final ink = enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+    final reached = ref.watch(
+      usageMeterProvider.select((state) => isUsageLimitReached(state.value)),
+    );
+    final (fill, ink) = switch ((reached, enabled)) {
+      (true, _) => (
+        colorScheme.brightness == Brightness.dark
+            ? const Color(0xFFFFD60A)
+            : const Color(0xFFFFCC00),
+        Colors.black,
+      ),
+      (false, true) => (colorScheme.primary, colorScheme.onPrimary),
+      (false, false) => (
+        DashboardColors.of(context).tone2,
+        colorScheme.onSurfaceVariant,
+      ),
+    };
     final tooltip = widget.suspended
         ? appLocalizations.suspended
         : widget.running
@@ -809,7 +860,7 @@ class _StartToggleState extends ConsumerState<_StartToggle>
                       progress: progress,
                       color: glass ? null : color,
                       shadow: enabled
-                          ? colorScheme.primary.withValues(alpha: 0.3)
+                          ? fill.withValues(alpha: 0.3)
                           : Colors.transparent,
                       ring: _focused
                           ? focusRingSide(colorScheme, standsOff: true)

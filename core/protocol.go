@@ -55,6 +55,7 @@ const (
 	trafficCurrentMethod     CoreMethod = "traffic.current"
 	trafficTotalMethod       CoreMethod = "traffic.total"
 	trafficResetMethod       CoreMethod = "traffic.reset"
+	trafficQuotaMethod       CoreMethod = "traffic.quota"
 	connectionListMethod     CoreMethod = "connection.list"
 	connectionCountMethod    CoreMethod = "connection.count"
 	connectionCloseMethod    CoreMethod = "connection.close"
@@ -97,9 +98,10 @@ const (
 	LoadedMessage    MessageType = "loaded"
 	GeoUpdateMessage MessageType = "geoUpdate"
 	// Named after the Dart enum value, which is how CoreEvent.fromJson decodes it.
-	RouteChangedMessage   MessageType = "routeChanged"
-	DialerLoopMessage     MessageType = "dialerLoop"
-	RequestTrafficMessage MessageType = "requestTraffic"
+	RouteChangedMessage    MessageType = "routeChanged"
+	DialerLoopMessage      MessageType = "dialerLoop"
+	RequestTrafficMessage  MessageType = "requestTraffic"
+	UsageQuotaSavedMessage MessageType = "usageQuotaSaved"
 )
 
 type Message struct {
@@ -118,9 +120,10 @@ type DecryptConfigParams struct {
 }
 
 type SetupParams struct {
-	Base        *SetupBase        `json:"base,omitempty"`
-	SelectedMap map[string]string `json:"selected-map"`
-	Options     CoreOptions       `json:"options"`
+	UsageProfile string            `json:"usage-profile,omitempty"`
+	Base         *SetupBase        `json:"base,omitempty"`
+	SelectedMap  map[string]string `json:"selected-map"`
+	Options      CoreOptions       `json:"options"`
 }
 
 type CoreOptions struct {

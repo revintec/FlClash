@@ -169,6 +169,13 @@ func reclaimDirOwnership(path string) {
 	}
 }
 
+func shareUsageFile(file *os.File) error {
+	if isElevated() {
+		return file.Chown(realUid, realGid)
+	}
+	return nil
+}
+
 func initOwnership(homeDir string) {
 	reclaimHomeDir.Store(homeDir)
 	reclaimOwnership(homeDir)

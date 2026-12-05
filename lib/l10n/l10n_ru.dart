@@ -45,6 +45,64 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trafficUsage => 'Статистика трафика';
 
   @override
+  String get usageProxy => 'Трафик прокси';
+
+  @override
+  String get usageLimit => 'Лимит трафика';
+
+  @override
+  String get usageUnlimited => 'Без лимита';
+
+  @override
+  String get usageBlocked =>
+      'Трафик приостановлен. Сбросьте счётчик или увеличьте лимит, чтобы возобновить соединения.';
+
+  @override
+  String get usageLimitHint => '0 — без лимита';
+
+  @override
+  String get usageLimitInvalid => 'Введите неотрицательное число.';
+
+  @override
+  String get usageResetPrompt =>
+      'Сбросить трафик прокси до нуля? История подключений и лимит сохранятся.';
+
+  @override
+  String get usageAllDates => 'Все даты';
+
+  @override
+  String get usageSelectDate => 'Выбрать дату';
+
+  @override
+  String get usageInvalidDate => 'Введите дату в формате ГГГГ-ММ-ДД.';
+
+  @override
+  String get usagePrevious => 'Предыдущая страница';
+
+  @override
+  String get usageNext => 'Следующая страница';
+
+  @override
+  String get usageLastSeen => 'Последняя запись';
+
+  @override
+  String get usageHistory => 'История трафика';
+
+  @override
+  String get usageThisDevice => 'Это устройство';
+
+  @override
+  String get usagePeerUnavailable =>
+      'Не удалось получить историю трафика. Проверьте, что другой Mac доступен, приложение обновлено и синхронизация включена.';
+
+  @override
+  String get usageRefresh => 'Обновить';
+
+  @override
+  String get usageInternalTransport =>
+      'Внутреннее соединение не учитывается в общем объёме трафика.';
+
+  @override
   String get networkSpeed => 'Скорость сети';
 
   @override
@@ -455,7 +513,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'Отправка заменит профили, выбор прокси, настройки и состояние подключения на принимающем Mac. Адреса синхронизации и секреты у каждого Mac свои.';
+      'Отправка заменит профили, выбор прокси, настройки и состояние подключения на принимающем Mac. Адреса синхронизации и секреты у каждого Mac свои. Компьютеры Mac с секретным ключом получателя также могут просматривать его историю трафика.';
 
   @override
   String get syncReceive => 'Принимать настройки через utun4';

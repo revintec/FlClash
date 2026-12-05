@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"os"
 	"strings"
 	"sync"
@@ -352,6 +353,42 @@ func TestSendMessageBatchWrapsMessagesInMethodCall(t *testing.T) {
 	}
 	if decoded[0].Type != DelayMessage || decoded[1].Type != LogMessage {
 		t.Errorf("decoded types = %s,%s, want delay,log", decoded[0].Type, decoded[1].Type)
+	}
+}
+
+func TestQuotaCheckpointNotifiesHostAfterSave(t *testing.T) {
+	coreEnd, hostEnd := net.Pipe()
+	defer coreEnd.Close()
+	defer hostEnd.Close()
+	previous := swapConn(coreEnd)
+	defer swapConn(previous)
+	q := &usageQuota{home: t.TempDir()}
+	old := activeQuota.Swap(q)
+	defer activeQuota.Store(old)
+	q.used.Store(42)
+	checkpointUsageQuota()
+
+	if err := hostEnd.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		frame, err := readFrame(hostEnd)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var call messageBatchCall
+		if err := json.Unmarshal(frame, &call); err != nil {
+			t.Fatal(err)
+		}
+		for _, event := range call.Arguments {
+			if event.Type == UsageQuotaSavedMessage {
+				saved, err := loadUsageQuota(q.home)
+				if err != nil || saved.state().Used != 42 {
+					t.Fatalf("quota unreadable or stale on notification: %v", err)
+				}
+				return
+			}
+		}
 	}
 }
 

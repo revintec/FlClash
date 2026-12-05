@@ -160,6 +160,11 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	name := params.UsageProfile
+	if err != nil {
+		name = ""
+	}
+	usageProfile.Store(&name)
 	currentConfig = cfg
 	hub.ApplyConfig(cfg)
 	currentRuleTable.observe()

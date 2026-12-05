@@ -1,0 +1,97 @@
+diff --git a/tunnel/statistic/manager.go b/tunnel/statistic/manager.go
+index eeb3cd4fc8969a92eac8432353be236f0fd466c2..dc94506bad0c88cabde9e2d78c65381631df9dd2 100644
+--- a/tunnel/statistic/manager.go
++++ b/tunnel/statistic/manager.go
+@@ -48,6 +48,9 @@ func (m *Manager) Join(c Tracker) {
+ 		DefaultRequestNotify(c)
+ 	}
+ 	m.connections.Store(c.ID(), c)
++	if IsTrafficBlocked() {
++		_ = c.Close()
++	}
+ }
+ 
+ func (m *Manager) Leave(c Tracker) {
+@@ -71,6 +74,9 @@ func (m *Manager) PushUploaded(direct bool, size int64) {
+ 	if !direct {
+ 		m.proxyUploadTemp.Add(size)
+ 		m.proxyUploadTotal.Add(size)
++		if ProxyBytesNotify != nil {
++			ProxyBytesNotify(size)
++		}
+ 	}
+ 	m.uploadTemp.Add(size)
+ 	m.uploadTotal.Add(size)
+@@ -80,6 +86,9 @@ func (m *Manager) PushDownloaded(direct bool, size int64) {
+ 	if !direct {
+ 		m.proxyDownloadTemp.Add(size)
+ 		m.proxyDownloadTotal.Add(size)
++		if ProxyBytesNotify != nil {
++			ProxyBytesNotify(size)
++		}
+ 	}
+ 	m.downloadTemp.Add(size)
+ 	m.downloadTotal.Add(size)
+diff --git a/tunnel/statistic/patch.go b/tunnel/statistic/patch.go
+index e3e11f37fa6d8b1b1baf81b250b9922ff8ff42f8..b8d1ab7171d0eaa82b0f34a8665093e1c54aba74 100644
+--- a/tunnel/statistic/patch.go
++++ b/tunnel/statistic/patch.go
+@@ -4,6 +4,11 @@ type RequestNotify func(c Tracker)
+ 
+ var DefaultRequestNotify RequestNotify
+ 
++var ProxyBytesNotify func(int64)
++var TrafficBlocked func() bool
++
++func IsTrafficBlocked() bool { return TrafficBlocked != nil && TrafficBlocked() }
++
+ // IsDirect reports whether the named outbound reaches the destination without
+ // a proxy. A direct proxy may carry any name, so the tunnel, which knows each
+ // proxy's type, replaces this name check.
+diff --git a/tunnel/traffic_gate_test.go b/tunnel/traffic_gate_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf6289b0313d7381474d8a230240b47b9b618e33
+--- /dev/null
++++ b/tunnel/traffic_gate_test.go
+@@ -0,0 +1,28 @@
++package tunnel
++
++import (
++	"testing"
++
++	C "github.com/metacubex/mihomo/constant"
++	"github.com/metacubex/mihomo/tunnel/statistic"
++)
++
++func TestUsageAdmissionKeepsTunnelRunning(t *testing.T) {
++	oldStatus, oldGate := Status(), statistic.TrafficBlocked
++	t.Cleanup(func() { status.Store(oldStatus); statistic.TrafficBlocked = oldGate })
++	blocked := false
++	statistic.TrafficBlocked = func() bool { return blocked }
++	OnRunning()
++	for _, reached := range []bool{false, true, false} {
++		blocked = reached
++		for _, inbound := range []C.Type{C.HTTP, C.SOCKS5, C.TUN, C.INNER} {
++			if isHandle(inbound) == blocked || Status() != Running {
++				t.Fatalf("blocked=%v, inbound=%v, tunnel=%v", blocked, inbound, Status())
++			}
++		}
++	}
++	OnSuspend()
++	if isHandle(C.TUN) {
++		t.Fatal("clearing the quota resumed a suspended tunnel")
++	}
++}
+diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
+index 831e195f2da4081f63a01032d75718fd8ee814f7..0a01cc2149c986896ad571fd186ac152507baa6b 100644
+--- a/tunnel/tunnel.go
++++ b/tunnel/tunnel.go
+@@ -270,7 +270,7 @@ func SetFindProcessMode(mode process.FindProcessMode) {
+ 
+ func isHandle(t C.Type) bool {
+ 	status := status.Load()
+-	return status == Running || (status == Inner && t == C.INNER)
++	return (status == Running || (status == Inner && t == C.INNER)) && !statistic.IsTrafficBlocked()
+ }
+ 
+ func fixMetadata(metadata *C.Metadata) {

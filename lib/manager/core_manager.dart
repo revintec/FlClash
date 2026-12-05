@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/usage.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -28,6 +29,8 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
   CoreController get _core => ref.read(coreHandlerProvider);
 
+  late final UsageImporter _usageImporter;
+
   @override
   Widget build(BuildContext context) {
     return widget.child;
@@ -37,6 +40,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void initState() {
     super.initState();
     coreEventManager.addListener(this);
+    _usageImporter = ref.read(usageImporterProvider)..start();
     ref.read(updatingActionProvider.notifier);
     // A rejected profile stays selected on purpose: silently reverting to
     // the previous one hides the error and looks like the switch was lost.
@@ -92,6 +96,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     // Every Core process starts without a log stream.
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
+        unawaited(_usageImporter.refreshQuota());
         _syncLogStream();
       }
       if (prev == CoreStatus.connected && next != CoreStatus.connected) {
@@ -113,6 +118,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void dispose() {
+    _usageImporter.stop();
     coreEventManager.removeListener(this);
     super.dispose();
   }
@@ -139,6 +145,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       );
     }
     super.onLog(log);
+  }
+
+  @override
+  void onUsageQuotaSaved() {
+    unawaited(_usageImporter.refreshQuota());
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -40,7 +41,12 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+      overrides: [
+        usageMeterProvider.overrideWith(
+          (_) => Stream.value((used: 0, limit: 0)),
+        ),
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
     );
     globalState.container = container;
     container.listen(groupsProvider, (_, _) {});

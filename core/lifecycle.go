@@ -31,6 +31,10 @@ func handleInit(params *InitParams) error {
 	sdkVersion.Store(int32(params.Version))
 	constant.SetHomeDir(params.HomeDir)
 	initOwnership(params.HomeDir)
+	if err := openUsageQuota(params.HomeDir); err != nil {
+		return err
+	}
+	openUsageJournal(params.HomeDir)
 	clearSpilledResponses()
 	isInit.Store(true)
 	return nil
@@ -60,6 +64,7 @@ func handleStopListener() {
 	defer configMu.Unlock()
 	setRunning(false)
 	listener.StopListener()
+	checkpointUsageQuota()
 	resolver.ResetConnection()
 	bumpRouteEpoch()
 }
@@ -99,6 +104,8 @@ func handleShutdown() {
 	listener.StopListener()
 	updater.StopGeoUpdater()
 	executor.Shutdown()
+	closeUsageJournal()
+	checkpointUsageQuota()
 	currentConfig = nil
 	isInit.Store(false)
 	configMu.Unlock()

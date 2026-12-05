@@ -13,6 +13,7 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -27,6 +28,8 @@ import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _MockUsageImporter extends Mock implements UsageImporter {}
 
 const _nullProfileSetupState = SetupState(
   profileId: null,
@@ -528,6 +531,42 @@ void main() {
     expect(container.read(dnsQueryCountProvider), 2);
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a core save requests a quota refresh before the next poll', (
+    tester,
+  ) async {
+    final importer = _MockUsageImporter();
+    when(importer.refreshQuota).thenAnswer((_) async {});
+    await _pumpCoreManager(
+      tester,
+      _coreInterface(),
+      overrides: [usageImporterProvider.overrideWithValue(importer)],
+    );
+    clearInteractions(importer);
+    coreEventManager.sendEvent(
+      coreEventsFromData({'type': 'usageQuotaSaved'}).single,
+    );
+    await tester.pump();
+    verify(importer.refreshQuota).called(1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('refresh publishes the latest saved quota, including a reset', () async {
+    final snapshot = File('${profileSwitchTempDir.path}/usage-quota.json');
+    addTearDown(() => snapshot.delete());
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final importer = container.read(usageImporterProvider);
+
+    await snapshot.writeAsString('{"used":10,"limit":100}');
+    await importer.refreshQuota();
+    expect(await importer.meter.first, (used: 10, limit: 100));
+
+    await snapshot.writeAsString('{"used":85,"limit":100}');
+    await snapshot.writeAsString('{"used":0,"limit":100}');
+    await importer.refreshQuota();
+    expect(await importer.meter.first, (used: 0, limit: 100));
   });
 
   testWidgets('geo events are forwarded to the geo resource action', (

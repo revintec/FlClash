@@ -857,7 +857,10 @@ class SetupAction extends _$SetupAction {
       return getProfile(setupState: state, patchConfig: realPatchConfig);
     }, title: 'build profile');
     final profileFailed = realProfile == null;
-    final setupParams = _setupParams.copyWith(base: realProfile?.base);
+    final setupParams = _setupParams.copyWith(
+      base: realProfile?.base,
+      usageProfile: profileFailed ? null : profile?.realLabel,
+    );
     final inputs = switch (setupState) {
       final state? when !profileFailed => (
         state,

@@ -45,6 +45,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trafficUsage => '流量统计';
 
   @override
+  String get usageProxy => '代理用量';
+
+  @override
+  String get usageLimit => '用量上限';
+
+  @override
+  String get usageUnlimited => '不限';
+
+  @override
+  String get usageBlocked => '流量已暂停。重置用量或提高上限即可恢复。';
+
+  @override
+  String get usageLimitHint => '0 表示不限';
+
+  @override
+  String get usageLimitInvalid => '请输入有效的非负数。';
+
+  @override
+  String get usageResetPrompt => '将代理用量归零？连接历史和上限将保留。';
+
+  @override
+  String get usageAllDates => '全部日期';
+
+  @override
+  String get usageSelectDate => '选择日期';
+
+  @override
+  String get usageInvalidDate => '请按 YYYY-MM-DD 格式输入日期。';
+
+  @override
+  String get usagePrevious => '上一页';
+
+  @override
+  String get usageNext => '下一页';
+
+  @override
+  String get usageLastSeen => '最后记录';
+
+  @override
+  String get usageHistory => '用量历史';
+
+  @override
+  String get usageThisDevice => '本机';
+
+  @override
+  String get usagePeerUnavailable => '无法读取用量历史。请确认对方 Mac 可连接、已更新应用并启用了实例同步。';
+
+  @override
+  String get usageRefresh => '刷新';
+
+  @override
+  String get usageInternalTransport => '内部传输连接，不计入流量总量。';
+
+  @override
   String get networkSpeed => '网络速度';
 
   @override
@@ -437,7 +491,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      '推送会替换接收端的配置、代理选择、设置及运行状态。每台 Mac 都保留自己的同步地址和密钥。';
+      '推送会替换接收端的配置、代理选择、设置及运行状态。每台 Mac 都保留自己的同步地址和密钥。持有接收端密钥的 Mac 也可以查看其用量历史。';
 
   @override
   String get syncReceive => '通过 utun4 接收设置';

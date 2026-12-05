@@ -45,6 +45,61 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trafficUsage => '트래픽 사용량';
 
   @override
+  String get usageProxy => '프록시 사용량';
+
+  @override
+  String get usageLimit => '사용량 한도';
+
+  @override
+  String get usageUnlimited => '제한 없음';
+
+  @override
+  String get usageBlocked => '트래픽이 차단되었습니다. 사용량을 초기화하거나 한도를 높이면 재개됩니다.';
+
+  @override
+  String get usageLimitHint => '0 = 제한 없음';
+
+  @override
+  String get usageLimitInvalid => '0 이상의 유효한 값을 입력하세요.';
+
+  @override
+  String get usageResetPrompt => '프록시 사용량을 0으로 초기화할까요? 연결 기록과 한도는 유지됩니다.';
+
+  @override
+  String get usageAllDates => '모든 날짜';
+
+  @override
+  String get usageSelectDate => '날짜 선택';
+
+  @override
+  String get usageInvalidDate => 'YYYY-MM-DD 형식으로 날짜를 입력하세요.';
+
+  @override
+  String get usagePrevious => '이전 페이지';
+
+  @override
+  String get usageNext => '다음 페이지';
+
+  @override
+  String get usageLastSeen => '마지막 기록';
+
+  @override
+  String get usageHistory => '사용 기록';
+
+  @override
+  String get usageThisDevice => '이 기기';
+
+  @override
+  String get usagePeerUnavailable =>
+      '사용 기록을 읽을 수 없습니다. 상대 Mac에 연결할 수 있고 앱이 최신 버전이며 인스턴스 동기화가 켜져 있는지 확인하세요.';
+
+  @override
+  String get usageRefresh => '새로 고침';
+
+  @override
+  String get usageInternalTransport => '내부 전송 연결로, 사용량 합계에서 제외됩니다.';
+
+  @override
   String get networkSpeed => '네트워크 속도';
 
   @override
@@ -440,7 +495,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      '전송하면 수신 측의 프로필, 프록시 선택, 설정 및 실행 상태를 교체합니다. 동기화 주소와 비밀 키는 각 Mac에 그대로 남습니다.';
+      '전송하면 수신 측의 프로필, 프록시 선택, 설정 및 실행 상태를 교체합니다. 동기화 주소와 비밀 키는 각 Mac에 그대로 남습니다. 수신 측의 비밀 키가 있는 Mac은 해당 기기의 사용 기록도 조회할 수 있습니다.';
 
   @override
   String get syncReceive => 'utun4에서 설정 받기';

@@ -24,7 +24,7 @@ COMMENT_FILES = $(or $(FILES),$(shell git diff HEAD --name-only --diff-filter=d;
 	gen gen-watch l10n status-icons frb site \
 	fmt fmt-check analyze test coverage lint strip-check hooks-test comment-density plugins-check setup-hooks-test \
 	rust-check changelog-verify check \
-	core-check core-test \
+	core-prepare core-check core-test \
 	package package-android package-windows package-macos package-linux package-dry manifest \
 	run release-plan clean clean-core
 
@@ -125,16 +125,20 @@ check: hooks-test pub-get fmt-check analyze coverage ## Run CI's dart job: hooks
 
 ##@ Go core
 
-core-check: ## gofmt, go vet and the Android go vet of the core wrapper, as CI does
-	cd core && files="$$(gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun)"; \
+core-prepare: ## Apply FlClash's patch to the pinned Mihomo submodule
+	cd core && go run ./patches/apply.go
+
+core-check: core-prepare ## gofmt, go vet and the Android go vet of the core wrapper, as CI does
+	cd core && files="$$(gofmt -l ./*.go ./cmd ./mobile ./patches ./platform ./timezone ./tun)"; \
 		test -z "$$files" || { echo "$$files" >&2; exit 1; }
-	cd core && CGO_ENABLED=0 go vet . ./cmd/...
+	cd core && CGO_ENABLED=0 go vet . ./cmd/... ./patches
 	cd core && CGO_ENABLED=0 GOOS=linux go vet ./platform
 	cd core && CGO_ENABLED=0 GOOS=android GOARCH=arm64 \
 		go vet "-tags=$$(sed -n 's/^tags: *//p' ../build_config.yaml)" . ./mobile ./tun ./platform
 
-core-test: ## go test the core wrapper without cgo
+core-test: core-prepare ## go test the core wrapper without cgo and check Mihomo quota admission
 	cd core && CGO_ENABLED=0 go test -count=1 .
+	cd core && CGO_ENABLED=0 go test -count=1 github.com/metacubex/mihomo/tunnel -run '^TestUsageAdmissionKeepsTunnelRunning$$'
 
 ##@ Package
 

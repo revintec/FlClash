@@ -45,6 +45,64 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trafficUsage => 'Trafic utilisé';
 
   @override
+  String get usageProxy => 'Trafic du proxy';
+
+  @override
+  String get usageLimit => 'Limite de trafic';
+
+  @override
+  String get usageUnlimited => 'Sans limite';
+
+  @override
+  String get usageBlocked =>
+      'Trafic suspendu. Réinitialisez la consommation ou augmentez la limite pour reprendre.';
+
+  @override
+  String get usageLimitHint => '0 = sans limite';
+
+  @override
+  String get usageLimitInvalid => 'Saisissez un nombre positif ou nul.';
+
+  @override
+  String get usageResetPrompt =>
+      'Remettre le trafic du proxy à zéro ? L’historique et la limite seront conservés.';
+
+  @override
+  String get usageAllDates => 'Toutes les dates';
+
+  @override
+  String get usageSelectDate => 'Choisir une date';
+
+  @override
+  String get usageInvalidDate => 'Saisissez une date au format AAAA-MM-JJ.';
+
+  @override
+  String get usagePrevious => 'Page précédente';
+
+  @override
+  String get usageNext => 'Page suivante';
+
+  @override
+  String get usageLastSeen => 'Dernier relevé';
+
+  @override
+  String get usageHistory => 'Historique du trafic';
+
+  @override
+  String get usageThisDevice => 'Cet appareil';
+
+  @override
+  String get usagePeerUnavailable =>
+      'Impossible de lire l’historique. Vérifiez que l’autre Mac est accessible, à jour et que la synchronisation est activée.';
+
+  @override
+  String get usageRefresh => 'Actualiser';
+
+  @override
+  String get usageInternalTransport =>
+      'Transport interne : exclu du total du trafic.';
+
+  @override
   String get networkSpeed => 'Débit réseau';
 
   @override
@@ -464,7 +522,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'L’envoi remplace les profils, les proxys sélectionnés, les réglages et l’état de fonctionnement du destinataire. Chaque Mac conserve ses adresses de synchronisation et ses secrets.';
+      'L’envoi remplace les profils, les proxys sélectionnés, les réglages et l’état de fonctionnement du destinataire. Chaque Mac conserve ses adresses de synchronisation et ses secrets. Les Mac qui possèdent le secret du récepteur peuvent aussi consulter son historique du trafic.';
 
   @override
   String get syncReceive => 'Recevoir les réglages sur utun4';

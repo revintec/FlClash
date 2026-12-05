@@ -109,13 +109,17 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release b
 host, except Android, which builds anywhere.
 
 ```bash
-git clone --recursive https://github.com/chen08209/FlClash.git
+git clone --recursive https://github.com/revintec/FlClash.git
 cd FlClash
 flutter pub get
 dart run tool/package.dart android   # or windows, macos, linux
 ```
 
 Packages land in `dist/`. The Go core and the Rust libraries are compiled as part of the Flutter build.
+
+The build applies the [usage quota patch](core/patches/usage-quota.patch) to the pinned Mihomo submodule.
+For standalone Go commands, run `make core-prepare` first (or `cd core && go run ./patches/apply.go`).
+The patched files appear as local changes in `core/Clash.Meta`; the submodule stays at its upstream commit.
 
 | Platform | Also needed |
 | --- | --- |
