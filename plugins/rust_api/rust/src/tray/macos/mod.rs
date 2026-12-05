@@ -6,8 +6,7 @@ use block2::RcBlock;
 use menu::TrayMenu;
 use objc2::rc::Retained;
 use objc2::MainThreadMarker;
-use objc2_app_kit::NSStatusItem;
-use objc2_foundation::NSRunLoop;
+use objc2_foundation::{NSPoint, NSRunLoop};
 use status::StatusItem;
 use std::cell::RefCell;
 
@@ -43,7 +42,7 @@ pub fn show(content: TrayContent) -> Result<(), String> {
         };
         tray.status.set_image(&image, content.image.placement);
         tray.status.set_title(&content.title);
-        tray.menu = Some(TrayMenu::new(mtm, &content.menu, true));
+        tray.menu = Some(TrayMenu::new(mtm, &content.menu));
         Ok(())
     })
 }
@@ -99,20 +98,20 @@ fn track_menu() {
     let Some((item, menu)) = target else {
         return;
     };
-    item.setMenu(Some(&menu));
     if let Some(button) = item.button(mtm) {
-        unsafe { button.performClick(None) };
-    }
-}
-
-fn close_menu() {
-    let item: Option<Retained<NSStatusItem>> = TRAY.with(|cell| {
-        cell.try_borrow()
-            .ok()
-            .and_then(|slot| slot.as_ref().map(|tray| tray.status.item().clone()))
-    });
-    if let Some(item) = item {
-        item.setMenu(None);
+        let bounds = button.bounds();
+        let bottom = if button.isFlipped() {
+            bounds.size.height
+        } else {
+            0.0
+        };
+        button.highlight(true);
+        menu.popUpMenuPositioningItem_atLocation_inView(
+            None,
+            NSPoint::new(0.0, bottom),
+            Some(&button),
+        );
+        button.highlight(false);
     }
 }
 

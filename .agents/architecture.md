@@ -2089,7 +2089,7 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
 - `tray/` shows the desktop status item behind `lib/tray.dart`, a library of its own whose `Tray` encodes the menu
   with ids assigned in pre-order, suppresses an unchanged payload and turns `TraySignal`s back into item callbacks.
   The calls are synchronous bridge calls, since the UI isolate runs on the platform thread. macOS builds an
-  `NSStatusItem` with self-drawn title and menu rows through `objc2`, and starts menu tracking from a main run-loop
+  `NSStatusItem` with a self-drawn title and native menu items through `objc2`, and starts menu tracking from a main run-loop
   block rather than inside the call, because tracking runs a nested event loop. Windows owns the icon from a hidden
   top-level window on a `tray` thread, which gets `TaskbarCreated`, resume broadcasts and its retry timer there and
   runs `TrackPopupMenu`; `show` and `hide` call `Shell_NotifyIconW` on the caller's thread so that a hide before

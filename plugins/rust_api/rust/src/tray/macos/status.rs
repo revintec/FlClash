@@ -3,11 +3,12 @@ use crate::api::tray::{TrayIconPlacement, TrayImage, TraySignalKind};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{
-    define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly,
+    define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly,
 };
 use objc2_app_kit::{
-    NSAttributedStringNSExtendedStringDrawing, NSAttributedStringNSStringDrawing, NSBitmapImageRep,
-    NSColor, NSEvent, NSFont, NSFontAttributeName, NSForegroundColorAttributeName, NSImage,
+    NSApplication, NSAttributedStringNSExtendedStringDrawing, NSAttributedStringNSStringDrawing,
+    NSBitmapImageRep, NSColor, NSEventMask, NSEventModifierFlags, NSEventType, NSFont,
+    NSFontAttributeName, NSFontWeightRegular, NSForegroundColorAttributeName, NSImage,
     NSImageScaling, NSImageView, NSLayoutConstraint, NSLayoutConstraintOrientation,
     NSLayoutPriorityRequired, NSResponder, NSStackView, NSStackViewDistribution, NSStatusBar,
     NSStatusBarButton, NSStatusItem, NSStringDrawingOptions, NSUserInterfaceLayoutOrientation,
@@ -20,8 +21,8 @@ use objc2_foundation::{
 use std::cell::{Cell, RefCell};
 
 const TITLE_MIN_WIDTH: f64 = 42.0;
-const TITLE_FONT_SIZE: f64 = 8.75;
-const TITLE_LINE_HEIGHT: f64 = 9.0;
+const TITLE_FONT_SIZE: f64 = 9.0;
+const TITLE_LINE_HEIGHT: f64 = 13.0;
 
 pub(super) fn image(spec: &TrayImage) -> Option<Retained<NSImage>> {
     let size = NSSize::new(f64::from(spec.size), f64::from(spec.size));
@@ -54,6 +55,11 @@ impl StatusItem {
             return Err("the status item came without a button".into());
         };
         let content = ContentView::new(mtm);
+        unsafe {
+            button.setTarget(Some(&content));
+            button.setAction(Some(sel!(activateStatusItem:)));
+        }
+        button.sendActionOn(NSEventMask::LeftMouseUp | NSEventMask::RightMouseUp);
         button.addSubview(&content);
         content.setTranslatesAutoresizingMaskIntoConstraints(false);
         activate(&[
@@ -93,7 +99,6 @@ impl StatusItem {
     }
 
     pub fn remove(self) {
-        self.item.setMenu(None);
         NSStatusBar::systemStatusBar().removeStatusItem(&self.item);
     }
 
@@ -126,14 +131,17 @@ define_class!(
     pub(super) struct ContentView;
 
     impl ContentView {
-        #[unsafe(method(mouseDown:))]
-        fn mouse_down(&self, _event: &NSEvent) {
-            emit(TraySignalKind::MenuRequested, 0);
+        #[unsafe(method(hitTest:))]
+        fn hit_test(&self, _point: NSPoint) -> *mut NSView {
+            std::ptr::null_mut()
         }
 
-        #[unsafe(method(rightMouseDown:))]
-        fn right_mouse_down(&self, _event: &NSEvent) {
-            emit(TraySignalKind::MenuRequested, 0);
+        #[unsafe(method(activateStatusItem:))]
+        fn activate_item(&self, _sender: &NSStatusBarButton) {
+            let secondary = NSApplication::sharedApplication(self.mtm()).currentEvent().is_some_and(|event| {
+                event.r#type() == NSEventType::RightMouseUp || event.modifierFlags().contains(NSEventModifierFlags::Control)
+            });
+            emit(if secondary { TraySignalKind::MenuRequested } else { TraySignalKind::IconActivated }, 0);
         }
     }
 );
@@ -177,11 +185,11 @@ impl ContentView {
             ivars
                 .stack
                 .topAnchor()
-                .constraintEqualToAnchor_constant(&view.topAnchor(), 2.0),
+                .constraintEqualToAnchor(&view.topAnchor()),
             ivars
                 .stack
                 .bottomAnchor()
-                .constraintEqualToAnchor_constant(&view.bottomAnchor(), -2.0),
+                .constraintEqualToAnchor(&view.bottomAnchor()),
         ]);
         view.apply_placement(TrayIconPlacement::Leading);
         ivars
@@ -275,11 +283,12 @@ define_class!(
                 return;
             }
             let bounds = self.bounds();
-            let cap_height = title_font().capHeight();
-            let block_height = cap_height + TITLE_LINE_HEIGHT * (lines.len() - 1) as f64;
+            let font = title_font();
+            let line_span = TITLE_LINE_HEIGHT * (lines.len() - 1) as f64;
+            let centered = (bounds.size.height + font.capHeight() - line_span) / 2.0;
+            let last_baseline = bounds.size.height + font.descender();
             let scale = self.window().map_or(2.0, |window| window.backingScaleFactor());
-            let mut baseline =
-                (((bounds.size.height - block_height) / 2.0 + cap_height) * scale).round() / scale;
+            let mut baseline = (centered.min(last_baseline - line_span) * scale).round() / scale;
             for line in lines.iter() {
                 let width = line.size().width;
                 line.drawWithRect_options_context(
@@ -343,7 +352,7 @@ impl TitleView {
 }
 
 fn title_font() -> Retained<NSFont> {
-    NSFont::systemFontOfSize(TITLE_FONT_SIZE)
+    NSFont::monospacedDigitSystemFontOfSize_weight(TITLE_FONT_SIZE, unsafe { NSFontWeightRegular })
 }
 
 fn title_attributes() -> Retained<NSDictionary<NSAttributedStringKey, AnyObject>> {
