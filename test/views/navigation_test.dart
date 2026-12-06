@@ -27,11 +27,13 @@ void main() {
   List<PageLabel> labelsFor(
     NavigationItemMode mode, {
     bool capturing = false,
+    bool hasInstanceSync = false,
   }) => [
     for (final item in navigation.getItems(
       openLogs: true,
       hasProxies: true,
       capturing: capturing,
+      hasInstanceSync: hasInstanceSync,
     ))
       if (item.modes.contains(mode)) item.label,
   ];
@@ -48,6 +50,31 @@ void main() {
       ]);
     }
   });
+
+  test(
+    'instance sync has its own sidebar tab and remains reachable in a narrow Mac window',
+    () {
+      for (final mode in NavigationItemMode.values) {
+        expect(labelsFor(mode), isNot(contains(PageLabel.instanceSync)));
+        expect(
+          labelsFor(
+            mode,
+            hasInstanceSync: true,
+          ).contains(PageLabel.instanceSync),
+          mode == NavigationItemMode.desktop ||
+              mode == NavigationItemMode.moreFull,
+        );
+      }
+      final desktop = labelsFor(
+        NavigationItemMode.desktop,
+        hasInstanceSync: true,
+      );
+      expect(
+        desktop.indexOf(PageLabel.instanceSync),
+        desktop.indexOf(PageLabel.usage) + 1,
+      );
+    },
+  );
 
   test('logs open from the tools list alone', () {
     for (final mode in NavigationItemMode.values) {

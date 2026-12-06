@@ -157,14 +157,64 @@
   "account": "Account",
   "backup": "Backup",
   "instanceSync": "Instance sync",
-  "instanceSyncHint": "A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets. Macs with the receiver’s secret can also read its usage history.",
+  "syncSettings": "Sync settings",
+  "syncUsed": "Used",
+  "syncLimit": "Limit",
+  "syncWarnAt": "Warn at",
+  "syncReached": "Reached",
+  "syncWarningHint": "Enter a positive amount in GB, or leave blank to turn off the warning on this Mac.",
+  "syncRefresh": "Refresh",
+  "syncPollSummary": "{ready} of {total} responding · Refreshes every minute",
+  "@syncPollSummary": {"placeholders": {"ready": {"type": "int"}, "total": {"type": "int"}}},
+  "syncSendOneQuestion": "Send settings to this remote?",
+  "syncSendAllQuestion": "Send settings to all {count} remotes?",
+  "@syncSendAllQuestion": {"placeholders": {"count": {"type": "int"}}},
+  "syncSendDescription": "Replace the destination’s profiles, proxy selections, and synced settings. Its proxy will match this Mac’s on/off state.",
+  "syncResetQuestion": "Reset remote usage?",
+  "syncResetMessage": "Reset the usage counter from {used} to zero. The limit and usage history stay unchanged.",
+  "@syncResetMessage": {"placeholders": {"used": {"type": "String"}}},
+  "syncReadOnly": "This receiver can report usage but doesn’t support separate quota edits.",
+  "syncBadgeCount": "{count} remotes at their usage warning",
+  "@syncBadgeCount": {"placeholders": {"count": {"type": "int"}}},
+  "syncWarningTitle": "Usage warning",
+  "syncReview": "Review before sending",
+  "syncResetUsage": "Reset Usage",
+  "syncQuotaUnavailable": "Couldn’t read this receiver’s usage and limit.",
+  "syncPreviewSkipped": "Receivers without a usage reading will be skipped.",
+  "instanceSyncHint": "Click Used to reset the counter, the bar to edit the warning, or Limit to change the quota.",
   "syncReceive": "Receive settings on utun4",
   "syncBindFailed": "Could not open the port on utun4",
   "syncWaiting": "Waiting for utun4",
   "syncReceiverSettings": "Receiver port and secret",
-  "syncNotAcknowledged": "No acknowledgement from this Mac",
+  "syncSettingRequired": "Update rejected: “{setting}” must be enabled.",
+  "@syncSettingRequired": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Instance sync failed",
+  "syncProtocolLabel": "Sync protocol {version}",
+  "syncVersionMismatch": "Update rejected: this Mac uses sync protocol {local}; the other Mac uses {remote}.",
+  "@syncVersionMismatch": {
+    "placeholders": {
+      "local": {"type": "String"},
+      "remote": {"type": "String"}
+    }
+  },
+  "syncVersionUnavailable": "The receiver did not report its sync protocol version.",
+  "syncApplyFailed": "The receiver could not save or apply the settings.",
+  "syncVersions": "Sender: {sender} · Receiver: {receiver}",
+  "@syncVersions": {
+    "placeholders": {
+      "sender": {"type": "String"},
+      "receiver": {"type": "String"}
+    }
+  },
+  "syncNotAcknowledged": "No acknowledgement from this Mac. Check the connection and shared secret.",
   "syncAddPeer": "Add a destination",
-  "syncPushAll": "Push settings to all",
+  "syncPushAll": "Send to all…",
   "syncPortHint": "Enter a port from 1024 to 65535",
   "syncAddressHint": "Enter a host and port, such as 10.0.0.2:{port} or [fd00::2]:{port}",
   "@syncAddressHint": {
@@ -175,6 +225,7 @@
     }
   },
   "syncSecretHint": "Use a secret of at least 16 characters",
+  "syncDestinations": "Remotes",
   "syncDestination": "Destination",
   "backupSuccess": "Backup successful",
   "noInfo": "No info",
@@ -1055,6 +1106,8 @@
   "stackTrace": "Stack trace",
   "clearDataAndExitTip": "This deletes all profiles, settings, and local data, then closes the app. Open it again to start fresh.",
   "clearDataFailed": "Couldn't clear the data: {detail}",
+  "blockLocalDestinations": "Block local destinations",
+  "blockLocalDestinationsDesc": "Applies to every profile and routing mode. Local DNS servers and upstream proxies may stop working.",
   "bypassPrivateRoute": "Bypass private addresses",
   "disableIcmpForwarding": "Disable ICMP forwarding",
   "disableIcmpForwardingDesc": "With ICMP forwarding disabled, ping no longer shows the real latency.",

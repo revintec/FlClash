@@ -1504,7 +1504,7 @@ Tables:
 - `IconRecords` (`icon_records`)
 - `IconSets` (`icon_sets`)
 - `ClashProviders` (`clash_providers`)
-- `IpQualities` (`ip_qualities`): a cache of IP quality lookups that backups carry and a restore never reads.
+- `IpQualities` (`ip_qualities`): a cache of IP quality lookups that local backups carry but instance pushes omit and restores never read.
 - `MitmModules` (`mitm_modules`): the Surge modules and Loon plugins of HTTPS decryption, with their argument values;
   their content and the files they download live under `mitm/` (HTTPS Decryption).
 
@@ -1554,7 +1554,7 @@ reconnect, and at the five-second import tick if an event was missed. A delayed 
 The first upgrade from a SQLite-only meter waits for Flutter to import the old journal and supply its saved reading.
 
 On macOS, Usage history lists the saved Instance Sync destinations alongside the local database. The existing
-TLS-PSK receiver on utun4 accepts bounded `FCU1` history queries separately from `FCS1` settings pushes. It runs
+TLS-PSK receiver on utun4 accepts bounded `FCU1` history queries separately from `FCS2` settings pushes. It runs
 only the local paginated history query, with calendar dates interpreted on the receiver. Reading a page neither
 applies a settings snapshot nor transfers the database, quota, or peer secrets.
 
@@ -1631,8 +1631,20 @@ directives, so consumers continue to import the same public API:
   goes (local save, WebDAV upload) or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
   restore without touching the data directory; files, database rows and settings are applied only after the whole
   archive has been read and validated. A macOS instance push uses a versioned snapshot and exact replacement,
-  including the selected proxies, icon sets, and running state. The receiver acknowledges only after persisting the
-  settings and applying them through `SetupAction`. Its listener port, secret and destination list live in a separate
+  including the selected proxies, icon sets, and running state.
+  Background meter reads share a three-slot pool and run again one minute after each reply, without the page mounted.
+  Each destination can have a local warning in bytes, stored with its Keychain entry; an absent warning disables the badge.
+  A meter advertises standalone quota edits with `editable`. Only an authenticated, version-matched `FCM1` request
+  changes the receiver’s quota without applying a snapshot. A settings push addresses one or all configured remotes
+  and sends empty quota changes. Older senders can still explicitly include their quota choices.
+  Protocol 1.0 is independent of the app label exchanged for display; the original quota preview identifies it by its
+  fixed build label. Settings sync never depends on quota-edit support or a successful usage reading.
+  The snapshot database copies only settings tables and omits subscription readings, IP lookups and icon recents.
+  A matching local profile and subscription URL keep the receiver’s own reading. The Core applies explicit quota changes only after the settings and running state succeed;
+  its counter, block status and usage history never come from the sender. Before replacing anything, the receiver requires
+  `networkProps.blockLocalDestinations` to be the JSON boolean `true`. Otherwise it replies `LB` so the sender can
+  name the required setting. It sends `OK` only after persisting the settings and applying them through
+  `SetupAction`. Its listener port, secret and destination list live in a separate
   Keychain item. Network.framework requires `utun4` for the listener and authenticates each connection with TLS-PSK;
   safe mode neither listens nor pushes.
 - `CoreAction`: core lifecycle, initialization, coalesced restart, and post-restart profile/running-state application.

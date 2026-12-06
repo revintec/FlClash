@@ -51,6 +51,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
 
+      - &prepare_ui
+        name: Prepare the sidebar dependency
+        run: dart tool/prepare_ui.dart
+
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -98,6 +102,8 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
+
+      - *prepare_ui
 
       - name: Validate local Flutter packages
         run: bash tool/check_plugins.sh
@@ -168,6 +174,8 @@ jobs:
       - name: Enable git long paths (Windows)
         if: matrix.platform == 'windows'
         run: git config --global core.longpaths true
+
+      - *prepare_ui
 
       - name: Install dependencies
         run: flutter pub get
@@ -245,6 +253,8 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
+
+      - *prepare_ui
 
       - name: Install dependencies
         run: flutter pub get
@@ -457,6 +467,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
 
+      - *prepare_ui
+
       - name: Setup Xcode
         if: startsWith(matrix.platform,'macos')
         run: |
@@ -539,6 +551,8 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
+
+      - *prepare_ui
 
       - name: Install dependencies
         run: flutter pub get

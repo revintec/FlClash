@@ -116,6 +116,7 @@ void main() {
           skipCertVerify: true,
           delayTestTimeout: 5000,
           mitmCapture: true,
+          blockLocalDestinations: true,
         ),
       );
 
@@ -125,6 +126,7 @@ void main() {
         'skip-cert-verify': true,
         'delay-test-timeout': 5000,
         'mitm-capture': true,
+        'block-local-destinations': true,
       });
       expect(json, isNot(contains('mitm')));
     });

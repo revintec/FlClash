@@ -39,8 +39,9 @@ help: ## List every target and variable
 
 setup: submodules pub-get ## Fetch submodules and Dart packages
 
-submodules: ## Update git submodules (Clash.Meta core sources, prism_ui)
+submodules: ## Update git submodules and apply the sidebar patch
 	git submodule update --init --recursive
+	dart tool/prepare_ui.dart
 
 pub-get: ## flutter pub get
 	flutter pub get

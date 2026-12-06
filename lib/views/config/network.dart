@@ -454,6 +454,14 @@ class TunSection extends ConsumerWidget {
 // (component/keepalive), and only Linux honours a routing mark.
 List<Widget> outboundItems({required bool isDesktop, required bool isLinux}) {
   return [
+    ConfigToggleItem(
+      title: (l) => l.blockLocalDestinations,
+      subtitle: (l) => l.blockLocalDestinationsDesc,
+      selector: networkSettingProvider.select((s) => s.blockLocalDestinations),
+      onChanged: _networkWriter(
+        (state, value) => state.copyWith(blockLocalDestinations: value),
+      ),
+    ),
     if (isDesktop) ...[
       ConfigToggleItem(
         title: (l) => l.disableKeepAlive,

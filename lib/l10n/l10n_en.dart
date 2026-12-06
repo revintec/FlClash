@@ -513,8 +513,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get instanceSync => 'Instance sync';
 
   @override
+  String get syncSettings => 'Sync settings';
+
+  @override
+  String get syncUsed => 'Used';
+
+  @override
+  String get syncLimit => 'Limit';
+
+  @override
+  String get syncWarnAt => 'Warn at';
+
+  @override
+  String get syncReached => 'Reached';
+
+  @override
+  String get syncWarningHint =>
+      'Enter a positive amount in GB, or leave blank to turn off the warning on this Mac.';
+
+  @override
+  String get syncRefresh => 'Refresh';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return '$ready of $total responding · Refreshes every minute';
+  }
+
+  @override
+  String get syncSendOneQuestion => 'Send settings to this remote?';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return 'Send settings to all $count remotes?';
+  }
+
+  @override
+  String get syncSendDescription =>
+      'Replace the destination’s profiles, proxy selections, and synced settings. Its proxy will match this Mac’s on/off state.';
+
+  @override
+  String get syncResetQuestion => 'Reset remote usage?';
+
+  @override
+  String syncResetMessage(String used) {
+    return 'Reset the usage counter from $used to zero. The limit and usage history stay unchanged.';
+  }
+
+  @override
+  String get syncReadOnly =>
+      'This receiver can report usage but doesn’t support separate quota edits.';
+
+  @override
+  String syncBadgeCount(int count) {
+    return '$count remotes at their usage warning';
+  }
+
+  @override
+  String get syncWarningTitle => 'Usage warning';
+
+  @override
+  String get syncReview => 'Review before sending';
+
+  @override
+  String get syncResetUsage => 'Reset Usage';
+
+  @override
+  String get syncQuotaUnavailable =>
+      'Couldn’t read this receiver’s usage and limit.';
+
+  @override
+  String get syncPreviewSkipped =>
+      'Receivers without a usage reading will be skipped.';
+
+  @override
   String get instanceSyncHint =>
-      'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets. Macs with the receiver’s secret can also read its usage history.';
+      'Click Used to reset the counter, the bar to edit the warning, or Limit to change the quota.';
 
   @override
   String get syncReceive => 'Receive settings on utun4';
@@ -529,13 +602,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncReceiverSettings => 'Receiver port and secret';
 
   @override
-  String get syncNotAcknowledged => 'No acknowledgement from this Mac';
+  String syncSettingRequired(String setting) {
+    return 'Update rejected: “$setting” must be enabled.';
+  }
+
+  @override
+  String get syncFailed => 'Instance sync failed';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return 'Sync protocol $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return 'Update rejected: this Mac uses sync protocol $local; the other Mac uses $remote.';
+  }
+
+  @override
+  String get syncVersionUnavailable =>
+      'The receiver did not report its sync protocol version.';
+
+  @override
+  String get syncApplyFailed =>
+      'The receiver could not save or apply the settings.';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return 'Sender: $sender · Receiver: $receiver';
+  }
+
+  @override
+  String get syncNotAcknowledged =>
+      'No acknowledgement from this Mac. Check the connection and shared secret.';
 
   @override
   String get syncAddPeer => 'Add a destination';
 
   @override
-  String get syncPushAll => 'Push settings to all';
+  String get syncPushAll => 'Send to all…';
 
   @override
   String get syncPortHint => 'Enter a port from 1024 to 65535';
@@ -547,6 +652,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSecretHint => 'Use a secret of at least 16 characters';
+
+  @override
+  String get syncDestinations => 'Remotes';
 
   @override
   String get syncDestination => 'Destination';
@@ -3136,6 +3244,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return 'Couldn\'t clear the data: $detail';
   }
+
+  @override
+  String get blockLocalDestinations => 'Block local destinations';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      'Applies to every profile and routing mode. Local DNS servers and upstream proxies may stop working.';
 
   @override
   String get bypassPrivateRoute => 'Bypass private addresses';

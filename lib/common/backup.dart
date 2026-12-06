@@ -14,6 +14,20 @@ import 'package:path/path.dart';
 
 enum BackupFailure { invalid, newerVersion }
 
+const instanceSyncVersion = 3;
+typedef SyncQuotaChange = ({int? limit, bool reset});
+
+SyncQuotaChange decodeSyncQuotaChange(String options) {
+  final map = jsonDecode(options);
+  if (map case {
+    'reset': final bool reset,
+    'limit': final limit,
+  } when limit == null || (limit is int && limit >= 0)) {
+    return (reset: reset, limit: limit as int?);
+  }
+  throw const BackupException(BackupFailure.invalid);
+}
+
 final class BackupException implements Exception {
   final BackupFailure failure;
 
@@ -171,7 +185,7 @@ Future<MigrationData> readBackupArchive({
   }
   if (instanceSnapshot &&
       (version != Migration.currentVersion ||
-          configMap['instanceSyncVersion'] != 1 ||
+          configMap['instanceSyncVersion'] != instanceSyncVersion ||
           configMap['running'] is! bool ||
           !await File(join(stagingDirPath, backupDatabaseName)).exists())) {
     throw const BackupException(BackupFailure.invalid);

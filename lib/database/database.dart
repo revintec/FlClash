@@ -625,6 +625,9 @@ class Database extends _$Database {
       return;
     }
     await transaction(() async {
+      final mirroredProfiles = mirroredIconSets == null
+          ? profiles
+          : await profilesDao.withLocalSubscriptionInfo(profiles);
       // Backups taken while foreign keys were off may carry orphaned rows.
       await customStatement('PRAGMA defer_foreign_keys = ON');
       await batch((b) {
@@ -636,7 +639,7 @@ class Database extends _$Database {
           );
         }
         if (isOverride) {
-          profilesDao.setAllWithBatch(b, profiles);
+          profilesDao.setAllWithBatch(b, mirroredProfiles);
           scriptsDao.setAllWithBatch(b, scripts);
           rulesDao.setAllWithBatch(b, rules, disabledRules);
           proxyGroupsDao.setAllWithBatch(b, proxyGroups);
@@ -666,6 +669,50 @@ class Database extends _$Database {
   Future<void> deleteProfile(int profileId) {
     return profiles.remove((t) => t.id.equals(profileId));
   }
+
+  Future<void> writeInstanceSnapshot(String path) async {
+    await _createSnapshotFile(path);
+    await exclusively(() async {
+      await customStatement('ATTACH DATABASE ? AS snapshot', [path]);
+      try {
+        await transaction(() async {
+          for (final table in <TableInfo>[
+            profiles,
+            scripts,
+            rules,
+            disabledRules,
+            proxyGroups,
+            iconSets,
+            clashProviders,
+            customProxies,
+            proxyDialers,
+            mitmModules,
+          ]) {
+            final name = table.actualTableName;
+            final columns = table.$columns
+                .where((column) => column != profiles.subscriptionInfo)
+                .map((column) => '"${column.name}"')
+                .join(', ');
+            await customStatement(
+              'INSERT INTO snapshot."$name" ($columns) '
+              'SELECT $columns FROM main."$name"',
+            );
+          }
+        });
+      } finally {
+        await customStatement('DETACH DATABASE snapshot');
+      }
+    });
+  }
+
+  static Future<void> _createSnapshotFile(String path) => Isolate.run(() async {
+    final snapshot = Database(NativeDatabase(File(path)));
+    try {
+      await snapshot.doWhenOpened((_) {});
+    } finally {
+      await snapshot.close();
+    }
+  });
 
   Future<void> _purgeOrphans() async {
     final profileIds = selectOnly(profiles)..addColumns([profiles.id]);

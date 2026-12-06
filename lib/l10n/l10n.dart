@@ -1056,10 +1056,130 @@ abstract class AppLocalizations {
   /// **'Instance sync'**
   String get instanceSync;
 
+  /// No description provided for @syncSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync settings'**
+  String get syncSettings;
+
+  /// No description provided for @syncUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get syncUsed;
+
+  /// No description provided for @syncLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get syncLimit;
+
+  /// No description provided for @syncWarnAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn at'**
+  String get syncWarnAt;
+
+  /// No description provided for @syncReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get syncReached;
+
+  /// No description provided for @syncWarningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount in GB, or leave blank to turn off the warning on this Mac.'**
+  String get syncWarningHint;
+
+  /// No description provided for @syncRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get syncRefresh;
+
+  /// No description provided for @syncPollSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {total} responding · Refreshes every minute'**
+  String syncPollSummary(int ready, int total);
+
+  /// No description provided for @syncSendOneQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Send settings to this remote?'**
+  String get syncSendOneQuestion;
+
+  /// No description provided for @syncSendAllQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Send settings to all {count} remotes?'**
+  String syncSendAllQuestion(int count);
+
+  /// No description provided for @syncSendDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the destination’s profiles, proxy selections, and synced settings. Its proxy will match this Mac’s on/off state.'**
+  String get syncSendDescription;
+
+  /// No description provided for @syncResetQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset remote usage?'**
+  String get syncResetQuestion;
+
+  /// No description provided for @syncResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the usage counter from {used} to zero. The limit and usage history stay unchanged.'**
+  String syncResetMessage(String used);
+
+  /// No description provided for @syncReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This receiver can report usage but doesn’t support separate quota edits.'**
+  String get syncReadOnly;
+
+  /// No description provided for @syncBadgeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} remotes at their usage warning'**
+  String syncBadgeCount(int count);
+
+  /// No description provided for @syncWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage warning'**
+  String get syncWarningTitle;
+
+  /// No description provided for @syncReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before sending'**
+  String get syncReview;
+
+  /// No description provided for @syncResetUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Usage'**
+  String get syncResetUsage;
+
+  /// No description provided for @syncQuotaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read this receiver’s usage and limit.'**
+  String get syncQuotaUnavailable;
+
+  /// No description provided for @syncPreviewSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Receivers without a usage reading will be skipped.'**
+  String get syncPreviewSkipped;
+
   /// No description provided for @instanceSyncHint.
   ///
   /// In en, this message translates to:
-  /// **'A push replaces the receiver’s profiles, proxy selections, settings, and running state. Each Mac keeps its own sync addresses and secrets. Macs with the receiver’s secret can also read its usage history.'**
+  /// **'Click Used to reset the counter, the bar to edit the warning, or Limit to change the quota.'**
   String get instanceSyncHint;
 
   /// No description provided for @syncReceive.
@@ -1086,10 +1206,52 @@ abstract class AppLocalizations {
   /// **'Receiver port and secret'**
   String get syncReceiverSettings;
 
+  /// No description provided for @syncSettingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update rejected: “{setting}” must be enabled.'**
+  String syncSettingRequired(String setting);
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance sync failed'**
+  String get syncFailed;
+
+  /// No description provided for @syncProtocolLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync protocol {version}'**
+  String syncProtocolLabel(Object version);
+
+  /// No description provided for @syncVersionMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Update rejected: this Mac uses sync protocol {local}; the other Mac uses {remote}.'**
+  String syncVersionMismatch(String local, String remote);
+
+  /// No description provided for @syncVersionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The receiver did not report its sync protocol version.'**
+  String get syncVersionUnavailable;
+
+  /// No description provided for @syncApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The receiver could not save or apply the settings.'**
+  String get syncApplyFailed;
+
+  /// No description provided for @syncVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender: {sender} · Receiver: {receiver}'**
+  String syncVersions(String sender, String receiver);
+
   /// No description provided for @syncNotAcknowledged.
   ///
   /// In en, this message translates to:
-  /// **'No acknowledgement from this Mac'**
+  /// **'No acknowledgement from this Mac. Check the connection and shared secret.'**
   String get syncNotAcknowledged;
 
   /// No description provided for @syncAddPeer.
@@ -1101,7 +1263,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncPushAll.
   ///
   /// In en, this message translates to:
-  /// **'Push settings to all'**
+  /// **'Send to all…'**
   String get syncPushAll;
 
   /// No description provided for @syncPortHint.
@@ -1121,6 +1283,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use a secret of at least 16 characters'**
   String get syncSecretHint;
+
+  /// No description provided for @syncDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'Remotes'**
+  String get syncDestinations;
 
   /// No description provided for @syncDestination.
   ///
@@ -5669,6 +5837,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t clear the data: {detail}'**
   String clearDataFailed(Object detail);
+
+  /// No description provided for @blockLocalDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'Block local destinations'**
+  String get blockLocalDestinations;
+
+  /// No description provided for @blockLocalDestinationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every profile and routing mode. Local DNS servers and upstream proxies may stop working.'**
+  String get blockLocalDestinationsDesc;
 
   /// No description provided for @bypassPrivateRoute.
   ///

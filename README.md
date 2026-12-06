@@ -38,6 +38,28 @@ A multi-platform proxy client based on ClashMeta. Simple to use, open source and
   global hotkeys on the desktop.
 - **Open source and ad-free**, licensed under GPL-3.0.
 
+**Blocking local destinations.** Under **Tools → Advanced configuration → Network → Outbound**, turn on
+**Block local destinations** to block private, loopback, link-local, multicast, limited broadcast, and carrier-grade NAT
+addresses. This includes local DNS servers and upstream proxies. Enabling the switch closes active proxy connections.
+The core checks destinations in every routing mode and resolves proxied hostnames before forwarding them. If your DNS
+server is on the LAN, configure a reachable public resolver first. The switch is off by default. On macOS, enable it
+before pushing settings with Instance Sync; a receiver rejects the whole update if the snapshot does not enable it.
+
+This covers outbound proxy traffic and the core’s network dialer. Local clients can still connect to the proxy.
+Traffic that bypasses FlClash, direct requests from the Flutter app, and public addresses assigned to your LAN are
+outside this address policy.
+
+On macOS, **Instance sync** lists configured remotes and checks their usage every minute while FlClash is running.
+Click **Used** to confirm a remote counter reset, the bar to edit the warning in GB, or **Limit** to change the
+remote’s quota. The triangle marks the warning threshold. The fill turns yellow at the warning and red at the limit.
+For an unlimited remote, the bar measures usage against its warning when one is set. A blank warning turns it off;
+a zero limit is unlimited. The sidebar badge counts remotes at or above their own warning, even if their limit is
+unlimited. Remotes without a current reading are not counted.
+Use the gear to manage remotes and the receiver. **Send** and **Send to all** copy profiles, selected proxies, synced
+settings and the proxy on/off state without changing usage or limits. Sync protocol 1.0 remains compatible with the
+previous 0.9.5 sync preview and 0.9.6. Those receivers can report usage and receive settings; standalone quota edits
+need a receiver that advertises support.
+
 ## Download
 
 Get the latest build from [GitHub Releases](https://github.com/chen08209/FlClash/releases/latest), or open the
@@ -111,13 +133,14 @@ host, except Android, which builds anywhere.
 ```bash
 git clone --recursive https://github.com/revintec/FlClash.git
 cd FlClash
+dart tool/prepare_ui.dart
 flutter pub get
 dart run tool/package.dart android   # or windows, macos, linux
 ```
 
 Packages land in `dist/`. The Go core and the Rust libraries are compiled as part of the Flutter build.
 
-The build applies the [usage quota patch](core/patches/usage-quota.patch) to the pinned Mihomo submodule.
+The build applies the [usage quota](core/patches/usage-quota.patch) and [local destination](core/patches/local-destinations.patch) patches to the pinned Mihomo submodule.
 For standalone Go commands, run `make core-prepare` first (or `cd core && go run ./patches/apply.go`).
 The patched files appear as local changes in `core/Clash.Meta`; the submodule stays at its upstream commit.
 

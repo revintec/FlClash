@@ -1,14 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/database/database.dart';
+import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
@@ -21,6 +27,23 @@ import '../helpers/preferences.dart';
 
 Profile _profile(int id, String label) =>
     Profile(id: id, label: label, autoUpdateDuration: Duration.zero);
+
+class _QuotaCore extends Fake implements CoreHandlerInterface {
+  int limit = 20;
+  int used = 12;
+
+  @override
+  Future<Map<String, dynamic>> usageQuota({
+    int? limit,
+    bool reset = false,
+    Map<String, int>? seed,
+  }) async {
+    if (reset) used = 0;
+    expect(seed, isNull);
+    this.limit = limit ?? this.limit;
+    return {'limit': this.limit, 'used': used};
+  }
+}
 
 class _SyncSetup extends SetupAction {
   bool accept = true;
@@ -108,45 +131,266 @@ void main() {
     }
 
     test(
+      'a preview reads live usage or the saved offline reading without changing either',
+      () async {
+        final quota = _QuotaCore();
+        final db = UsageDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        var connected = true;
+        final importer = UsageImporter(
+          db,
+          () => CoreController.scoped(quota),
+          () => connected,
+        );
+        addTearDown(importer.dispose);
+        final file = File(join(home.path, 'usage-quota.json'));
+        await file.writeAsString('{"used":5,"limit":15}');
+        expect(await importer.readMeter(), (used: 12, limit: 20));
+        expect((quota.used, quota.limit), (12, 20));
+        connected = false;
+        expect(await importer.readMeter(), (used: 5, limit: 15));
+        await file.delete();
+        expect(await importer.readMeter(), isNull);
+      },
+    );
+
+    test(
       'a push replaces profiles and applies selections before confirming runtime',
       () async {
+        final quotaFile = File(join(home.path, 'usage-quota.json'));
+        await quotaFile.writeAsString('{"used":88,"limit":10,"blocked":true}');
+        addTearDown(quotaFile.delete);
+        const sourceReading = SubscriptionInfo(upload: 1234, total: 99123);
+        const targetReading = SubscriptionInfo(download: 321, total: 99123);
         final source = buildContainer();
+        source.read(networkSettingProvider.notifier).value = const NetworkProps(
+          blockLocalDestinations: true,
+          systemProxy: false,
+        );
+        source
+            .read(patchClashConfigProvider.notifier)
+            .update((p) => p.copyWith(mixedPort: 8071));
         source.read(currentProfileIdProvider.notifier).value = 7;
         source.read(runTimeProvider.notifier).value = 1;
         await testDatabase.profilesDao.putAll([
-          _profile(
-            7,
-            'Source',
-          ).copyWith(selectedMap: {'group': 'chosen'}).toCompanion(),
+          _profile(7, 'Source')
+              .copyWith(
+                selectedMap: {'group': 'chosen'},
+                subscriptionInfo: sourceReading,
+              )
+              .toCompanion(),
         ]);
+        await testDatabase.iconRecordsDao.put('sender-only-icon');
+        await testDatabase.customStatement(
+          "INSERT INTO ip_qualities VALUES ('192.0.2.2', '{}', 1)",
+        );
         final path = join(kept.path, 'sync.zip');
         await actionOf(source).sendSnapshot((archive) async {
           await File(archive).copy(path);
           return true;
         });
+        final zip = ZipDecoder().decodeBytes(await File(path).readAsBytes());
+        final config =
+            jsonDecode(utf8.decode(zip.findFile(configJsonName)!.content))
+                as Map;
+        expect(config.keys, isNot(contains('usageLimit')));
+        expect(config.keys, isNot(contains('used')));
+        expect(
+          zip.files.map((f) => f.name),
+          unorderedEquals([backupDatabaseName, configJsonName]),
+        );
+        final dbFile = File(join(kept.path, 'inspection.sqlite'));
+        await dbFile.writeAsBytes(zip.findFile(backupDatabaseName)!.content);
+        final archived = Database(NativeDatabase(dbFile));
+        try {
+          expect(
+            (await archived.profilesDao.query().get()).single.subscriptionInfo,
+            isNull,
+          );
+          expect(await archived.select(archived.iconRecords).get(), isEmpty);
+          expect(await archived.select(archived.ipQualities).get(), isEmpty);
+        } finally {
+          await archived.close();
+        }
+        expect(
+          (await testDatabase.profilesDao.query().get())
+              .single
+              .subscriptionInfo,
+          sourceReading,
+        );
         await testDatabase.deleteProfile(7);
         await testDatabase.profilesDao.putAll([
+          _profile(
+            7,
+            'Target',
+          ).copyWith(subscriptionInfo: targetReading).toCompanion(),
           _profile(9, 'Only on target').toCompanion(),
         ]);
+        final quota = _QuotaCore();
         final target = ProviderContainer(
-          overrides: [setupActionProvider.overrideWith(_SyncSetup.new)],
+          overrides: [
+            setupActionProvider.overrideWith(_SyncSetup.new),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(quota)),
+          ],
         );
         addTearDown(target.dispose);
         target.listen(configProvider, (_, _) {});
         target.read(initProvider.notifier).value = true;
         final setup = target.read(setupActionProvider.notifier) as _SyncSetup;
         setup.accept = false;
-        expect(await actionOf(target).receiveSnapshot(path), isFalse);
+        expect(
+          await actionOf(
+            target,
+          ).receiveSnapshot(path, (limit: 10, reset: true)),
+          SyncSnapshotResult.failed,
+        );
         expect(target.read(isStartProvider), isFalse);
+        expect((quota.used, quota.limit), (12, 20));
+        quota.limit = 15;
         setup.accept = true;
-        expect(await actionOf(target).receiveSnapshot(path), isTrue);
+        expect(
+          await actionOf(
+            target,
+          ).receiveSnapshot(path, (limit: null, reset: false)),
+          SyncSnapshotResult.applied,
+        );
+        expect(
+          target.read(networkSettingProvider).blockLocalDestinations,
+          isTrue,
+        );
         expect(target.read(isStartProvider), isTrue);
         expect(setup.appliedSelection, {'group': 'chosen'});
+        expect(target.read(networkSettingProvider).systemProxy, isFalse);
+        expect(target.read(patchClashConfigProvider).mixedPort, 8071);
+        expect((quota.used, quota.limit), (12, 15));
+        expect(
+          (await testDatabase.profilesDao.query().get())
+              .single
+              .subscriptionInfo,
+          targetReading,
+        );
         expect(target.read(currentProfileIdProvider), 7);
         expect(
           (await testDatabase.profilesDao.query().get()).map((p) => p.id),
           [7],
         );
+        await quotaFile.writeAsString('{"used":99,"limit":0}');
+        await actionOf(source).sendSnapshot((archive) async {
+          expect(
+            await actionOf(
+              target,
+            ).receiveSnapshot(archive, (limit: 0, reset: false)),
+            SyncSnapshotResult.applied,
+          );
+          return true;
+        });
+        expect(await target.read(usageImporterProvider).meter.first, (
+          used: 12,
+          limit: 0,
+        ));
+        expect(
+          await actionOf(
+            target,
+          ).receiveSnapshot(path, (limit: null, reset: true)),
+          SyncSnapshotResult.applied,
+        );
+        expect((quota.used, quota.limit), (0, 0));
+      },
+    );
+
+    test(
+      'an unsafe snapshot rejects an explicit reset and limit before applying anything',
+      () async {
+        final snapshotDb = join(kept.path, backupDatabaseName);
+        await testDatabase.profilesDao.putAll([
+          _profile(7, 'Sender').toCompanion(),
+        ]);
+        await testDatabase.customStatement('VACUUM INTO ?', [snapshotDb]);
+        await testDatabase.profilesDao.putAll([
+          _profile(7, 'Receiver').toCompanion(),
+        ]);
+        final file = File(await appPath.getProfilePath('7'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('receiver profile');
+        final target = ProviderContainer(
+          overrides: [setupActionProvider.overrideWith(_SyncSetup.new)],
+        );
+        addTearDown(target.dispose);
+        target.listen(configProvider, (_, _) {});
+        target.read(initProvider.notifier).value = true;
+        target.read(runTimeProvider.notifier).value = 1;
+        target.read(networkSettingProvider.notifier).value = const NetworkProps(
+          blockLocalDestinations: true,
+        );
+        final before = target.read(configProvider);
+        final persisted = await preferences.getConfigMap();
+        final path = join(kept.path, 'sync.zip');
+        const requiredBlock = SyncSnapshotResult.blockLocalDestinationsRequired;
+        for (final network in [
+          {'blockLocalDestinations': false},
+          {'blockLocalDestinations': 'true'},
+          <String, Object?>{},
+          null,
+        ]) {
+          await writeBackupArchive(
+            archivePath: path,
+            configMap: {
+              'version': await preferences.getVersion(),
+              'instanceSyncVersion': instanceSyncVersion,
+              'running': false,
+              'networkProps': ?network,
+            },
+            databaseSnapshotPath: snapshotDb,
+            homeDirPath: kept.path,
+            entries: [],
+          );
+          expect(
+            await actionOf(
+              target,
+            ).receiveSnapshot(path, (limit: 10, reset: true)),
+            requiredBlock,
+            reason: 'networkProps: $network',
+          );
+          expect(target.read(configProvider), before);
+          expect(await preferences.getConfigMap(), persisted);
+          expect(target.read(isStartProvider), isTrue);
+          expect(
+            (target.read(setupActionProvider.notifier) as _SyncSetup)
+                .appliedSelection,
+            isNull,
+          );
+          expect(
+            (await testDatabase.profilesDao.query().get()).single.label,
+            'Receiver',
+          );
+          expect(file.readAsStringSync(), 'receiver profile');
+        }
+      },
+    );
+
+    test(
+      'quota instructions distinguish unchanged from unlimited and reject malformed resets',
+      () {
+        expect(decodeSyncQuotaChange('{"reset":true,"limit":null}'), (
+          reset: true,
+          limit: null,
+        ));
+        expect(decodeSyncQuotaChange('{"reset":false,"limit":0}'), (
+          reset: false,
+          limit: 0,
+        ));
+        for (final raw in [
+          '{}',
+          '{"limit":0}',
+          '{"reset":1,"limit":0}',
+          '{"reset":true,"limit":-1}',
+          '{"reset":true,"limit":1.5}',
+        ]) {
+          expect(
+            () => decodeSyncQuotaChange(raw),
+            throwsA(isA<BackupException>()),
+          );
+        }
       },
     );
 

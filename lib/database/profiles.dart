@@ -153,6 +153,30 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
 
   Selectable<String> fileNames() => ids().map((id) => '$id.yaml');
 
+  Future<List<Profile>> withLocalSubscriptionInfo(
+    List<Profile> incoming,
+  ) async {
+    final rows =
+        await (selectOnly(profiles)
+              ..addColumns([
+                profiles.id,
+                profiles.url,
+                profiles.subscriptionInfo,
+              ])
+              ..where(profiles.subscriptionInfo.isNotNull()))
+            .get();
+    final readings = {
+      for (final row in rows)
+        (row.read(profiles.id), row.read(profiles.url)): row.readWithConverter(
+          profiles.subscriptionInfo,
+        ),
+    };
+    return [
+      for (final profile in incoming)
+        profile.copyWith(subscriptionInfo: readings[(profile.id, profile.url)]),
+    ];
+  }
+
   void setAllWithBatch(Batch batch, Iterable<Profile> profiles) {
     final List<ProfilesCompanion> items = [];
     final List<int> ids = [];

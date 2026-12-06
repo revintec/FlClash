@@ -34,6 +34,28 @@ void main() {
     container.dispose();
   });
 
+  test(
+    'local destination protection is sent to the core in every routing mode',
+    () {
+      expect(
+        container.read(coreOptionsProvider).blockLocalDestinations,
+        isFalse,
+      );
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(blockLocalDestinations: true));
+      for (final mode in Mode.values) {
+        container
+            .read(patchClashConfigProvider.notifier)
+            .update((state) => state.copyWith(mode: mode));
+        expect(
+          container.read(updateParamsProvider).options.blockLocalDestinations,
+          isTrue,
+        );
+      }
+    },
+  );
+
   test('group derivation sanitizes runtime state and respects clash mode', () {
     final groups = [
       const Group(

@@ -522,8 +522,81 @@ class AppLocalizationsEs extends AppLocalizations {
   String get instanceSync => 'Sincronización entre instancias';
 
   @override
+  String get syncSettings => 'Ajustes de sincronización';
+
+  @override
+  String get syncUsed => 'Usado';
+
+  @override
+  String get syncLimit => 'Límite';
+
+  @override
+  String get syncWarnAt => 'Avisar a los';
+
+  @override
+  String get syncReached => 'Alcanzado';
+
+  @override
+  String get syncWarningHint =>
+      'Introduce una cantidad positiva en GB o deja el campo vacío para desactivar el aviso en este Mac.';
+
+  @override
+  String get syncRefresh => 'Actualizar';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return '$ready de $total responden · Se actualiza cada minuto';
+  }
+
+  @override
+  String get syncSendOneQuestion => '¿Enviar ajustes a este equipo?';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return '¿Enviar ajustes a los $count equipos?';
+  }
+
+  @override
+  String get syncSendDescription =>
+      'Se reemplazarán los perfiles, la selección de proxies y los ajustes sincronizados del destino. El proxy tendrá el mismo estado que en este Mac.';
+
+  @override
+  String get syncResetQuestion => '¿Restablecer el uso remoto?';
+
+  @override
+  String syncResetMessage(String used) {
+    return 'Restablece el contador de $used a cero. El límite y el historial no cambian.';
+  }
+
+  @override
+  String get syncReadOnly =>
+      'Este receptor informa del uso pero no admite cambios de cuota por separado.';
+
+  @override
+  String syncBadgeCount(int count) {
+    return '$count equipos han alcanzado su umbral de aviso';
+  }
+
+  @override
+  String get syncWarningTitle => 'Aviso de uso';
+
+  @override
+  String get syncReview => 'Revisar antes de enviar';
+
+  @override
+  String get syncResetUsage => 'Restablecer el consumo';
+
+  @override
+  String get syncQuotaUnavailable =>
+      'No se pudieron leer el consumo y el límite de este receptor.';
+
+  @override
+  String get syncPreviewSkipped =>
+      'Se omitirán los receptores cuyo consumo no se haya podido leer.';
+
+  @override
   String get instanceSyncHint =>
-      'El envío reemplaza los perfiles, las selecciones de proxy, los ajustes y el estado de ejecución del receptor. Cada Mac conserva sus direcciones de sincronización y sus claves. Los Mac que tengan la clave del receptor también pueden consultar su historial de tráfico.';
+      'Pulsa el consumo para restablecer el contador, la barra para cambiar el umbral de aviso o el límite para ajustar la cuota.';
 
   @override
   String get syncReceive => 'Recibir ajustes en utun4';
@@ -538,13 +611,45 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncReceiverSettings => 'Puerto y clave de recepción';
 
   @override
-  String get syncNotAcknowledged => 'Este Mac no confirmó la recepción';
+  String syncSettingRequired(String setting) {
+    return 'Actualización rechazada: la opción «$setting» debe estar activada.';
+  }
+
+  @override
+  String get syncFailed => 'Error de sincronización';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return 'Protocolo de sincronización $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return 'Actualización rechazada: este Mac usa el protocolo de sincronización $local y el otro Mac usa la versión $remote.';
+  }
+
+  @override
+  String get syncVersionUnavailable =>
+      'El receptor no indicó la versión de su protocolo de sincronización.';
+
+  @override
+  String get syncApplyFailed =>
+      'El Mac receptor no pudo guardar o aplicar los ajustes.';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return 'Emisor: $sender · Receptor: $receiver';
+  }
+
+  @override
+  String get syncNotAcknowledged =>
+      'Este Mac no confirmó la recepción. Comprueba la conexión y el secreto compartido.';
 
   @override
   String get syncAddPeer => 'Añadir destino';
 
   @override
-  String get syncPushAll => 'Enviar los ajustes a todos';
+  String get syncPushAll => 'Enviar a todos…';
 
   @override
   String get syncPortHint => 'Introduce un puerto entre 1024 y 65535';
@@ -556,6 +661,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncSecretHint => 'Usa una clave de al menos 16 caracteres';
+
+  @override
+  String get syncDestinations => 'Equipos remotos';
 
   @override
   String get syncDestination => 'Destino';
@@ -3174,6 +3282,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return 'No se pudieron borrar los datos: $detail';
   }
+
+  @override
+  String get blockLocalDestinations => 'Bloquear destinos locales';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      'Se aplica a todos los perfiles y modos de enrutamiento. Los servidores DNS y los proxies de la red local pueden dejar de funcionar.';
 
   @override
   String get bypassPrivateRoute => 'Omitir direcciones privadas';

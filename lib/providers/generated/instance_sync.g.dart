@@ -9,6 +9,47 @@ part of '../instance_sync.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(syncAppVersion)
+final syncAppVersionProvider = SyncAppVersionProvider._();
+
+final class SyncAppVersionProvider
+    extends $FunctionalProvider<String, String, String>
+    with $Provider<String> {
+  SyncAppVersionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncAppVersionProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncAppVersionHash();
+
+  @$internal
+  @override
+  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String create(Ref ref) {
+    return syncAppVersion(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$syncAppVersionHash() => r'cfa698f199adc6af01d90d31236209a7b5d0d0c9';
+
 @ProviderFor(SyncStatus)
 final syncStatusProvider = SyncStatusProvider._();
 
@@ -205,7 +246,7 @@ final class InstanceSyncProvider
   InstanceSync create() => InstanceSync();
 }
 
-String _$instanceSyncHash() => r'575c7d9485ce3e96c449d60735250f55b4dea80f';
+String _$instanceSyncHash() => r'd5098eefa197897ef4a146164655aa14f3a7b7d7';
 
 abstract class _$InstanceSync extends $AsyncNotifier<SyncSettings> {
   FutureOr<SyncSettings> build();
@@ -224,3 +265,159 @@ abstract class _$InstanceSync extends $AsyncNotifier<SyncSettings> {
     return element.handleCreate(ref, build);
   }
 }
+
+@ProviderFor(syncReadPool)
+final syncReadPoolProvider = SyncReadPoolProvider._();
+
+final class SyncReadPoolProvider
+    extends $FunctionalProvider<TaskPool, TaskPool, TaskPool>
+    with $Provider<TaskPool> {
+  SyncReadPoolProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncReadPoolProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncReadPoolHash();
+
+  @$internal
+  @override
+  $ProviderElement<TaskPool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TaskPool create(Ref ref) {
+    return syncReadPool(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TaskPool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TaskPool>(value),
+    );
+  }
+}
+
+String _$syncReadPoolHash() => r'0c835eca2fbaf0367e19ca01b82dec85edeb1594';
+
+@ProviderFor(syncReading)
+final syncReadingProvider = SyncReadingFamily._();
+
+final class SyncReadingProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SyncPreview>,
+          SyncPreview,
+          FutureOr<SyncPreview>
+        >
+    with $FutureModifier<SyncPreview>, $FutureProvider<SyncPreview> {
+  SyncReadingProvider._({
+    required SyncReadingFamily super.from,
+    required SyncPeer super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'syncReadingProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncReadingHash();
+
+  @override
+  String toString() {
+    return r'syncReadingProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<SyncPreview> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SyncPreview> create(Ref ref) {
+    final argument = this.argument as SyncPeer;
+    return syncReading(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is SyncReadingProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$syncReadingHash() => r'b16ebe6d23d1ce77615d909a6954b78168ffbb8e';
+
+final class SyncReadingFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<SyncPreview>, SyncPeer> {
+  SyncReadingFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'syncReadingProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  SyncReadingProvider call(SyncPeer peer) =>
+      SyncReadingProvider._(argument: peer, from: this);
+
+  @override
+  String toString() => r'syncReadingProvider';
+}
+
+@ProviderFor(syncWarningCount)
+final syncWarningCountProvider = SyncWarningCountProvider._();
+
+final class SyncWarningCountProvider extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  SyncWarningCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncWarningCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncWarningCountHash();
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    return syncWarningCount(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$syncWarningCountHash() => r'348e73373f9603abe3ed626bf66c830d807ee947';

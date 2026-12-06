@@ -1,49 +1,50 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/instance_sync.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:flutter/services.dart';
+import 'package:fl_clash/views/instance_sync_quota.dart';
+import 'package:fl_clash/views/instance_sync_settings.dart';
+import 'package:fl_clash/widgets/sync_usage_bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class InstanceSyncSection extends ConsumerStatefulWidget {
-  const InstanceSyncSection({super.key});
+enum _Control { used, warning, limit }
 
+class InstanceSyncView extends ConsumerStatefulWidget {
+  const InstanceSyncView({super.key});
   @override
-  ConsumerState<InstanceSyncSection> createState() =>
-      _InstanceSyncSectionState();
+  ConsumerState<InstanceSyncView> createState() => _InstanceSyncViewState();
 }
 
-class _InstanceSyncSectionState extends ConsumerState<InstanceSyncSection> {
-  final _results = <SyncPeer, bool>{};
-  final _fade = <SyncPeer, Timer>{};
+class _InstanceSyncViewState extends ConsumerState<InstanceSyncView> {
   bool _busy = false;
-  String? _error;
+  final _sending = <SyncPeer>{};
+  final _sent = <SyncPeer>{};
+  Timer? _clearSent;
 
   @override
   void dispose() {
-    for (final timer in _fade.values) {
-      timer.cancel();
-    }
+    _clearSent?.cancel();
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() work) async {
+  Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _busy = true);
     try {
-      await work();
+      await action();
     } catch (error) {
       if (mounted) {
-        setState(
-          () =>
-              _error = userFacingErrorMessage(error, context.appLocalizations),
+        await dialogs.showAlert(
+          context: context,
+          title: context.appLocalizations.syncFailed,
+          message: TextSpan(
+            text: userFacingErrorMessage(error, context.appLocalizations),
+          ),
         );
       }
     } finally {
@@ -51,290 +52,385 @@ class _InstanceSyncSectionState extends ConsumerState<InstanceSyncSection> {
     }
   }
 
-  void _result(SyncPeer peer, bool ack) {
-    if (!mounted) return;
-    _fade.remove(peer)?.cancel();
-    setState(() => _results[peer] = ack);
-    if (ack) {
-      _fade[peer] = Timer(const Duration(seconds: 2), () {
-        _fade.remove(peer);
-        if (mounted) setState(() => _results.remove(peer));
-      });
+  Future<void> _openSettings() =>
+      pushNestedPage<void>(context, const InstanceSyncSettingsView());
+  void _refresh(Iterable<SyncPeer> peers) {
+    for (final p in peers) {
+      final reading = syncReadingProvider(p);
+      if (!ref.read(reading).isLoading) ref.invalidate(reading);
     }
   }
 
-  Future<void> _edit(
-    SyncSettings settings, {
-    bool receiver = false,
-    SyncPeer? peer,
-    bool? enable,
-  }) async {
-    final result = await showFormSheet<SyncSettings>(
-      context: context,
-      builder: (_) => _SyncForm(
-        settings: settings,
-        receiver: receiver,
-        peer: peer,
-        enable: enable,
-      ),
-    );
-    if (result != null && mounted) {
-      await ref.read(instanceSyncProvider.notifier).save(result);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  String? _failure(SyncPeer peer, SyncPeerResult r) {
     final l = context.appLocalizations;
-    final current = ref.watch(instanceSyncProvider);
-    final settings = current.value;
-    final receiver = settings?.receiver;
-    final status = ref.watch(syncStatusProvider);
-    final controller = ref.read(instanceSyncProvider.notifier);
-    return generateSection(
-      title: l.instanceSync,
-      footer:
-          _error ??
-          (current.hasError
-              ? userFacingErrorMessage(current.error!, l)
-              : l.instanceSyncHint),
-      items: [
-        if (settings == null)
-          ListItem(
-            title: Text(l.instanceSync),
-            trailing: current.hasError
-                ? TonalButton(
-                    label: l.retry,
-                    onPressed: () => ref.invalidate(instanceSyncProvider),
-                  )
-                : const ActivityIndicator(size: 16),
-          )
-        else ...[
-          ListItem.toggle(
-            title: Text(l.syncReceive),
-            subtitle: Text(
-              receiver?.enabled != true
-                  ? l.disabled
-                  : switch (status) {
-                      'ready' => 'utun4 · ${receiver!.port}',
-                      'failed' => l.syncBindFailed,
-                      _ => l.syncWaiting,
-                    },
-            ),
-            value: receiver?.enabled ?? false,
-            onChanged: _busy
-                ? null
-                : (enabled) => _run(() async {
-                    if (receiver == null) {
-                      await _edit(settings, receiver: true, enable: enabled);
-                    } else {
-                      await controller.save(
-                        SyncSettings(
-                          receiver: (
-                            enabled: enabled,
-                            port: receiver.port,
-                            secret: receiver.secret,
-                          ),
-                          peers: settings.peers,
-                        ),
-                      );
-                    }
-                  }),
-          ),
-          if (receiver != null)
-            ListItem(
-              title: Text(l.syncReceiverSettings),
-              onTap: _busy
-                  ? null
-                  : () => _run(() => _edit(settings, receiver: true)),
-            ),
-          for (final peer in settings.peers)
-            ListItem(
-              key: ValueKey(peer.address),
-              title: Text(peer.address),
-              onTap: _busy
-                  ? null
-                  : () => _run(() => _edit(settings, peer: peer)),
-              subtitle: _results[peer] == false
-                  ? Text(l.syncNotAcknowledged)
-                  : null,
-              trailing: AnimatedOpacity(
-                opacity: _results[peer] == true ? 1 : 0,
-                duration: const Duration(milliseconds: 250),
-                child: GlyphIcon(
-                  AppGlyphs.check,
-                  color: context.colorScheme.success,
-                ),
-              ),
-            ),
-          ListItem(
-            title: Text(l.syncAddPeer),
-            onTap: _busy ? null : () => _run(() => _edit(settings)),
-          ),
-          if (settings.peers.isNotEmpty)
-            ListItem(
-              title: Text(l.syncPushAll),
-              trailing: _busy ? const ActivityIndicator(size: 16) : null,
-              onTap: _busy
-                  ? null
-                  : () => _run(() {
-                      for (final timer in _fade.values) {
-                        timer.cancel();
-                      }
-                      _fade.clear();
-                      _results.clear();
-                      return controller.pushAll(_result);
-                    }),
-            ),
-        ],
-      ],
-    );
+    final reason = syncFailureReason(l, r.status, r.protocol);
+    return reason == null
+        ? null
+        : '${l.failedItem(peer.address, reason)}\n${l.syncVersions(ref.read(syncAppVersionProvider), r.version ?? l.unknown)}';
   }
-}
 
-class _SyncForm extends StatefulWidget {
-  final SyncSettings settings;
-  final bool receiver;
-  final bool? enable;
-  final SyncPeer? peer;
-  const _SyncForm({
-    required this.settings,
-    required this.receiver,
-    this.enable,
-    this.peer,
+  Future<void> _send(List<SyncPeer> peers, {required bool all}) =>
+      _run(() async {
+        final l = context.appLocalizations;
+        final ok = await dialogs.showMessage(
+          context: context,
+          title: all
+              ? l.syncSendAllQuestion(peers.length)
+              : l.syncSendOneQuestion,
+          message: TextSpan(
+            text: [
+              if (!all) peers.single.address,
+              l.syncSendDescription,
+            ].join('\n\n'),
+          ),
+          confirmText: l.send,
+        );
+        if (ok != true || !mounted) return;
+        final errors = <String>[];
+        _clearSent?.cancel();
+        setState(() {
+          _sent.clear();
+          _sending.addAll(peers);
+        });
+        try {
+          await ref.read(instanceSyncProvider.notifier).push(peers, (p, r) {
+            if (!mounted) return;
+            setState(() {
+              _sending.remove(p);
+              if (r.status == SyncSnapshotResult.applied) _sent.add(p);
+            });
+            if (_failure(p, r) case final msg?) errors.add(msg);
+          });
+        } finally {
+          if (mounted) {
+            setState(_sending.clear);
+            if (_sent.isNotEmpty) {
+              _clearSent = Timer(const Duration(seconds: 2), () {
+                setState(_sent.clear);
+              });
+            }
+          }
+        }
+        if (mounted && errors.isNotEmpty) {
+          await dialogs.showAlert(
+            context: context,
+            title: l.syncFailed,
+            message: TextSpan(text: errors.join('\n\n')),
+          );
+        }
+      });
+
+  Future<void> _edit(SyncPeer p, _Control control) => _run(() async {
+    final l = context.appLocalizations;
+    final settings = ref.read(instanceSyncProvider).requireValue;
+    final reading = ref.read(syncReadingProvider(p)).value;
+    final meter = reading?.meter;
+    final warning = control == _Control.warning;
+    if (!warning && (meter == null || !meter.editable)) return;
+    int? bytes;
+    if (control == _Control.used) {
+      if (await dialogs.showMessage(
+            context: context,
+            title: l.syncResetQuestion,
+            message: TextSpan(
+              text:
+                  '${p.address}\n\n${l.syncResetMessage(meter!.used.traffic.show)}',
+            ),
+            destructive: true,
+            confirmText: l.syncResetUsage,
+          ) !=
+          true) {
+        return;
+      }
+    } else {
+      bytes = await dialogs.showCommonDialog<int>(
+        context: context,
+        child: SyncQuotaDialog(
+          address: p.address,
+          bytes: warning ? settings.warnings[p.address] ?? 0 : meter!.limit,
+          warning: warning,
+        ),
+      );
+      if (bytes == null) return;
+    }
+    if (!mounted) return;
+    final latest = ref.read(instanceSyncProvider).requireValue;
+    if (!latest.peers.contains(p)) return;
+    final controller = ref.read(instanceSyncProvider.notifier);
+    if (warning) {
+      await controller.save(latest.withWarning(p, bytes!));
+      return;
+    }
+    final result = await controller.changeQuota(p, (
+      limit: bytes,
+      reset: control == _Control.used,
+    ));
+    if (!mounted) return;
+    if (_failure(p, result) case final reason?) {
+      await dialogs.showAlert(
+        context: context,
+        title: l.syncFailed,
+        message: TextSpan(text: reason),
+      );
+    }
+    if (mounted) ref.invalidate(syncReadingProvider(p));
   });
 
   @override
-  State<_SyncForm> createState() => _SyncFormState();
+  Widget build(BuildContext context) {
+    final current = ref.watch(instanceSyncProvider);
+    final settings = current.value;
+    final peers = settings?.peers ?? const <SyncPeer>[];
+    final l = context.appLocalizations;
+    return Scaffold(
+      title: l.instanceSync,
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.settings,
+          tooltip: l.syncSettings,
+          onPressed: _busy ? null : _openSettings,
+        ),
+      ],
+      body: Builder(
+        builder: (ctx) {
+          if (settings == null) {
+            return Center(
+              child: current.hasError
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(userFacingErrorMessage(current.error!, l)),
+                        TonalButton(
+                          label: l.retry,
+                          onPressed: () => ref.invalidate(instanceSyncProvider),
+                        ),
+                      ],
+                    )
+                  : const ActivityIndicator(),
+            );
+          }
+          if (peers.isEmpty) {
+            return Center(
+              child: TonalButton(
+                glyph: AppGlyphs.add,
+                label: l.syncAddPeer,
+                onPressed: _openSettings,
+              ),
+            );
+          }
+          return LayoutBuilder(
+            builder: (context, box) {
+              final compact =
+                  box.maxWidth < 650 * MediaQuery.textScalerOf(ctx).scale(1);
+              final insets = ctx.listInsets;
+              return Padding(
+                padding: insets.page(),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          insets.leading,
+                          ctx.contentTopPadding,
+                          0,
+                          12,
+                        ),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l.syncDestinations,
+                                  style: AppTextStyle.title3.of(
+                                    ctx,
+                                    emphasized: true,
+                                  ),
+                                ),
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    final ready = peers
+                                        .where(
+                                          (p) => ref.watch(
+                                            syncReadingProvider(p).select(
+                                              (s) => s.value?.meter != null,
+                                            ),
+                                          ),
+                                        )
+                                        .length;
+                                    return Text(
+                                      l.syncPollSummary(ready, peers.length),
+                                      style: ctx.listCaptionStyle,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _refresh(peers),
+                                  icon: const GlyphIcon(
+                                    AppGlyphs.refresh,
+                                    size: 17,
+                                  ),
+                                  label: Text(l.syncRefresh),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _send(peers, all: true),
+                                  icon: const GlyphIcon(
+                                    AppGlyphs.send,
+                                    size: 17,
+                                    fill: 1,
+                                  ),
+                                  label: Text(l.syncPushAll),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverPrismList(
+                      itemCount: peers.length,
+                      itemBuilder: (_, i) {
+                        final p = peers[i];
+                        return ItemPositionProvider(
+                          key: ValueKey(p.address),
+                          position: ItemPosition.get(i, peers.length),
+                          child: _RemoteRow(
+                            peer: p,
+                            warning: settings.warnings[p.address] ?? 0,
+                            compact: compact,
+                            busy: _busy,
+                            sending: _sending.contains(p),
+                            sent: _sent.contains(p),
+                            onSend: () => _send([p], all: false),
+                            onEdit: (c) => _edit(p, c),
+                          ),
+                        );
+                      },
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 20 + ctx.bottomInset),
+                        child: ListFooter(text: l.instanceSyncHint, last: true),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 }
 
-class _SyncFormState extends State<_SyncForm> {
-  late final _target = TextEditingController(
-    text: widget.receiver
-        ? '${widget.settings.receiver?.port ?? defaultSyncPort}'
-        : widget.peer?.address,
-  );
-  late final _secret = TextEditingController(
-    text: widget.receiver
-        ? widget.settings.receiver?.secret ?? newSyncSecret()
-        : widget.peer?.secret,
-  );
-  String? _error;
+class _RemoteRow extends ConsumerWidget {
+  const _RemoteRow({
+    required this.peer,
+    required this.warning,
+    required this.compact,
+    required this.busy,
+    required this.sending,
+    required this.sent,
+    required this.onSend,
+    required this.onEdit,
+  });
+  final SyncPeer peer;
+  final int warning;
+  final bool compact, busy, sending, sent;
+  final VoidCallback onSend;
+  final ValueChanged<_Control> onEdit;
 
   @override
-  void dispose() {
-    _target.dispose();
-    _secret.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final target = _target.text.trim();
-    final secret = _secret.text;
-    final port = int.tryParse(target);
-    final address = syncAddress(target);
-    final peers = [...widget.settings.peers];
-    final issue = switch (widget.receiver) {
-      true when port == null || port < 1024 || port > 65535 => l.syncPortHint,
-      false when address == null => l.syncAddressHint(defaultSyncPort),
-      false
-          when peers.any(
-            (p) => p != widget.peer && syncAddress(p.address) == address,
-          ) =>
-        l.existsTip(target),
-      _ when secret.trim().length < 16 => l.syncSecretHint,
-      _ => null,
-    };
-    if (issue != null) {
-      setState(() => _error = issue);
-      return;
-    }
-    if (widget.receiver) {
-      Navigator.pop(
-        context,
-        SyncSettings(
-          receiver: (
-            port: port!,
-            secret: secret,
-            enabled:
-                widget.enable ?? widget.settings.receiver?.enabled ?? false,
-          ),
-          peers: peers,
-        ),
-      );
-    } else {
-      final next = (address: target, secret: secret);
-      final index = widget.peer == null ? -1 : peers.indexOf(widget.peer!);
-      if (index < 0) {
-        peers.add(next);
-      } else {
-        peers[index] = next;
-      }
-      Navigator.pop(
-        context,
-        SyncSettings(receiver: widget.settings.receiver, peers: peers),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    return FormPage(
-      title: widget.receiver ? l.syncReceiverSettings : l.syncDestination,
-      onSave: _submit,
-      error: _error,
+    final reading = ref.watch(syncReadingProvider(peer));
+    final preview = reading.value;
+    final m = preview?.meter;
+    final result = preview?.result;
+    final info = [
+      ?result?.version,
+      if (result != null && result.status != SyncSnapshotResult.applied)
+        ?syncFailureReason(l, result.status, result.protocol),
+      if (reading.hasError) userFacingErrorMessage(reading.error!, l),
+      if (m != null && !m.editable) l.syncReadOnly,
+    ];
+    final remote = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        generateSection(
-          items: [
-            FormRow(
-              title: widget.receiver ? l.port : l.address,
-              trailing: FormRowTextField(
-                controller: _target,
-                hintText: widget.receiver ? null : 'host:port',
-                autocorrect: false,
-                keyboardType: widget.receiver
-                    ? TextInputType.number
-                    : TextInputType.url,
-                textInputAction: TextInputAction.next,
-                inputFormatters: widget.receiver
-                    ? [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(5),
-                      ]
-                    : TextInputLimits.limit(TextInputLimits.uri),
-              ),
-            ),
-            FormRow(
-              title: l.networkSecret,
-              trailing: FormRowSecretTextField(
-                controller: _secret,
-                inputFormatters: TextInputLimits.limit(
-                  TextInputLimits.password,
-                ),
-                onFieldSubmitted: (_) => _submit(),
-              ),
-            ),
-          ],
+        Text(
+          peer.address,
+          style: AppTextStyle.body.of(context, emphasized: true),
         ),
-        if (widget.peer != null)
-          generateSection(
-            items: [
-              FormRow(
-                title: l.delete,
-                titleStyle: TextStyle(color: context.colorScheme.error),
-                onPressed: () => Navigator.pop(
-                  context,
-                  SyncSettings(
-                    receiver: widget.settings.receiver,
-                    peers: [...widget.settings.peers]..remove(widget.peer),
+        if (info.isNotEmpty)
+          Text(info.join(' · '), style: context.listCaptionStyle),
+      ],
+    );
+    final editable = m?.editable == true && !busy;
+    final usage = SyncUsageBar(
+      meter: m,
+      warning: warning,
+      onReset: editable ? () => onEdit(_Control.used) : null,
+      onEditWarning: busy ? null : () => onEdit(_Control.warning),
+      onEditLimit: editable ? () => onEdit(_Control.limit) : null,
+    );
+    final send = sending
+        ? Semantics(
+            label: l.inProgress,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: ActivityIndicator(size: 16),
+            ),
+          )
+        : TonalButton(
+            label: l.send,
+            glyph: sent ? AppGlyphs.check : null,
+            onPressed: busy ? null : onSend,
+          );
+    return ListItem(
+      minTileHeight: 76,
+      minVerticalPadding: 10,
+      title: compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Row(
+                  spacing: 6,
+                  children: [
+                    Expanded(child: remote),
+                    send,
+                  ],
+                ),
+                usage,
+              ],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(flex: 6, child: remote),
+                Expanded(flex: 11, child: usage),
+                Expanded(
+                  flex: 2,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: send,
                   ),
                 ),
-              ),
-            ],
-          ),
-      ],
+              ],
+            ),
     );
   }
 }

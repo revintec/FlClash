@@ -12,11 +12,15 @@ Update submodules first. The ClashMeta Go core lives in `core/Clash.Meta/`, the 
 
 ```bash
 git submodule update --init --recursive
+dart tool/prepare_ui.dart
 ```
 
-Desktop and Android builds and `make core-check core-test` apply `core/patches/usage-quota.patch` to the
-submodule working tree. Before standalone Go commands, run `make core-prepare`. To remove just that patch before
-updating the pin, run `git -C core/Clash.Meta apply -R ../patches/usage-quota.patch`. Resolve a conflict with
+The UI preparation step applies the sidebar badge patch to the pinned Prism UI checkout. It is safe to repeat,
+and stops on conflicting local changes. `make submodules`, the packager, and CI run it automatically.
+
+Desktop and Android builds and `make core-check core-test` apply the quota and local destination patches from `core/patches/` to the
+submodule working tree. Before standalone Go commands, run `make core-prepare`. To remove them before updating the pin, reverse each with
+`git -C core/Clash.Meta apply -R ../patches/<name>.patch`, starting with the local destination patch. Resolve a conflict with
 local edits before continuing; the preparation step never resets the submodule.
 
 Full package build, including Go core, Flutter, and packaging, runs through `tool/package.dart` (`make package`,

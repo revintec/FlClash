@@ -27,6 +27,7 @@ The update path carries these fields:
 - From `PatchClashConfig`, only while picked in `generalOverrideKeys`: `ipv6`, `tcp-concurrent` and `unified-delay`.
   Unpicked, they go as null and Go leaves the profile's value running.
 - `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`:
+  `NetworkProps.blockLocalDestinations` (the core’s outbound address policy, independent of the profile),
   `PatchClashConfig.testUrl`, `AppSettingProps.checkCertificate` as `skip-cert-verify`, and `Mitm.capture` as
   `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
   `SetupParams.options` carries the same object, so a Core holds them from its first config.

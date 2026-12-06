@@ -330,6 +330,7 @@ void main() {
         'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
         'mitm-capture': false,
+        'block-local-destinations': false,
       },
     });
     expect(handler.calls[CoreMethod.routeWatch], {'watch': true});

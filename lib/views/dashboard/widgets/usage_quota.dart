@@ -1,51 +1,24 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:fl_clash/widgets/usage_limit_dialog.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const _gib = 1 << 30;
-
 bool isUsageLimitReached(({int used, int limit})? meter) =>
     meter != null && meter.limit > 0 && meter.used >= meter.limit;
-
-int? _parseLimit(String text) {
-  final amount = double.tryParse(text.trim().replaceAll(',', '.'));
-  if (amount == null || !amount.isFinite || amount < 0 || amount >= 1 << 33) {
-    return null;
-  }
-  final bytes = (amount * _gib).round();
-  return bytes == 0 && amount != 0 ? null : bytes;
-}
 
 class UsageQuota extends ConsumerWidget {
   const UsageQuota({super.key});
 
   Future<void> _edit(BuildContext context, WidgetRef ref, int bytes) async {
-    final l = context.appLocalizations;
     final importer = ref.read(usageImporterProvider);
-    final text = await dialogs.showCommonDialog<String>(
-      context: context,
-      child: InputDialog(
-        title: l.usageLimit,
-        hintText: l.usageLimitHint,
-        suffixText: TrafficUnit.GB.name,
-        value: (bytes / _gib).toString().replaceFirst(RegExp(r'\.0$'), ''),
-        selectAll: true,
-        maxLength: 24,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        validator: (v) =>
-            _parseLimit(v ?? '') == null ? l.usageLimitInvalid : null,
-      ),
-    );
-    if (text != null) {
-      await globalState.safeRun(
-        () => importer.changeQuota(limit: _parseLimit(text)!),
-      );
+    final limit = await showUsageLimitDialog(context, bytes);
+    if (limit != null) {
+      await globalState.safeRun(() => importer.changeQuota(limit: limit));
     }
   }
 

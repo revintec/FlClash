@@ -306,9 +306,9 @@ void main() {
     });
 
     test('keep-alive rows stay off Android and the mark is Linux only', () {
-      expect(outboundItems(isDesktop: false, isLinux: false), isEmpty);
-      expect(outboundItems(isDesktop: true, isLinux: false), hasLength(3));
-      expect(outboundItems(isDesktop: true, isLinux: true), hasLength(4));
+      expect(outboundItems(isDesktop: false, isLinux: false), hasLength(1));
+      expect(outboundItems(isDesktop: true, isLinux: false), hasLength(4));
+      expect(outboundItems(isDesktop: true, isLinux: true), hasLength(5));
     });
   });
 }

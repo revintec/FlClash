@@ -255,6 +255,11 @@ func applyOptions(options CoreOptions) {
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
 	skipCertVerify.Store(options.SkipCertVerify)
+	if dialer.SetBlockLocalDestinations(options.BlockLocalDestinations) && options.BlockLocalDestinations {
+		handleCloseConnections()
+		resetOutbounds()
+		resolver.ResetConnection()
+	}
 }
 
 func patchTun(target *LC.Tun, params *tunSchema) {

@@ -185,6 +185,7 @@ class GoBuilder {
       'go.sum',
       'patches/apply.go',
       'patches/usage-quota.patch',
+      'patches/local-destinations.patch',
     ]) {
       final filePath = p.join(_corePath, name);
       if (File(filePath).existsSync()) inputs.add(filePath);

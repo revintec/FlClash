@@ -89,7 +89,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'eda5c10501a808d6b6cc575e0841155d88dfc2ba';
+String _$coreOptionsHash() => r'4f203ef4e893a8f8a83d4679373cfc46eb5b3d17';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();
@@ -3046,7 +3046,7 @@ final class NavigationItemsStateProvider
 }
 
 String _$navigationItemsStateHash() =>
-    r'b02ddbfa7219f7e8de27a1a92499a064d6b1174c';
+    r'09814517cf0cb74f738570f84544eb72beebd300';
 
 @ProviderFor(currentNavigationItemsState)
 final currentNavigationItemsStateProvider =

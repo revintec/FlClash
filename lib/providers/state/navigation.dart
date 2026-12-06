@@ -21,6 +21,7 @@ NavigationItemsState navigationItemsState(Ref ref) {
           openLogs: openLogs,
           hasProxies: !isInit ? hasProfiles : hasProxies,
           capturing: capturing,
+          hasInstanceSync: system.isMacOS && !safeModeBuild,
         ) ??
         const [],
   );

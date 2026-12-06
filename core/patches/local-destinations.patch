@@ -1,0 +1,454 @@
+diff --git a/adapter/adapter.go b/adapter/adapter.go
+index 9cd4fa01a3407645de29315b8eecb04891c179ee..e0928b184589524d1c223e41583e4d6472a7d713 100644
+--- a/adapter/adapter.go
++++ b/adapter/adapter.go
+@@ -14,6 +14,8 @@ import (
+ 	"github.com/metacubex/mihomo/common/utils"
+ 	"github.com/metacubex/mihomo/common/xsync"
+ 	"github.com/metacubex/mihomo/component/ca"
++	"github.com/metacubex/mihomo/component/dialer"
++	"github.com/metacubex/mihomo/component/resolver"
+ 	C "github.com/metacubex/mihomo/constant"
+ 	"github.com/metacubex/mihomo/log"
+ 
+@@ -54,16 +56,65 @@ func (p *Proxy) AliveForTestUrl(url string) bool {
+ 
+ // DialContext implements C.ProxyAdapter
+ func (p *Proxy) DialContext(ctx context.Context, metadata *C.Metadata) (C.Conn, error) {
+-	conn, err := p.ProxyAdapter.DialContext(ctx, metadata)
+-	return conn, err
++	checked, err := p.checkDestination(ctx, metadata)
++	if err != nil {
++		return nil, err
++	}
++	return p.ProxyAdapter.DialContext(ctx, checked)
+ }
+ 
+ // ListenPacketContext implements C.ProxyAdapter
+ func (p *Proxy) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (C.PacketConn, error) {
+-	pc, err := p.ProxyAdapter.ListenPacketContext(ctx, metadata)
++	checked, err := p.checkDestination(ctx, metadata)
++	if err != nil {
++		return nil, err
++	}
++	pc, err := p.ProxyAdapter.ListenPacketContext(ctx, checked)
++	if checked != metadata && err == nil {
++		metadata.DstIP = checked.DstIP
++	}
+ 	return pc, err
+ }
+ 
++// Route selection still sees the hostname. The outbound gets the checked IP so
++// neither another lookup nor remote DNS can change its destination after admission.
++func (p *Proxy) checkDestination(ctx context.Context, m *C.Metadata) (*C.Metadata, error) {
++	if !dialer.BlockLocalDestinations() {
++		return m, nil
++	}
++	switch p.Type() {
++	case C.Reject, C.RejectDrop, C.Pass, C.PassRule, C.Rematch:
++		return m, nil
++	}
++	ip := m.DstIP
++	if ip.IsValid() {
++		if err := dialer.CheckDestination(ip); err != nil {
++			return nil, err
++		}
++	}
++	if m.Host == "" {
++		return m, nil
++	}
++	if !ip.IsValid() {
++		ips, err := resolver.LookupIP(ctx, m.Host)
++		if err != nil {
++			return nil, err
++		}
++		if len(ips) == 0 {
++			return nil, resolver.ErrIPNotFound
++		}
++		for _, addr := range ips {
++			if err := dialer.CheckDestination(addr); err != nil {
++				return nil, err
++			}
++		}
++		ip = ips[0]
++	}
++	copy := m.Clone()
++	copy.DstIP, copy.Host = ip, ""
++	return copy, nil
++}
++
+ // DelayHistory implements C.Proxy
+ func (p *Proxy) DelayHistory() []C.DelayHistory {
+ 	queueM := p.history.Copy()
+diff --git a/component/dialer/dialer.go b/component/dialer/dialer.go
+index 24ab67f13f88e00e7e7799e31d53186ee4db70fe..3c25defa4a8879a9dd80a596d6346d23e0dec949 100644
+--- a/component/dialer/dialer.go
++++ b/component/dialer/dialer.go
+@@ -79,11 +79,20 @@ func DialContext(ctx context.Context, network, address string, options ...Option
+ func ListenPacket(ctx context.Context, network, address string, rAddrPort netip.AddrPort, options ...Option) (net.PacketConn, error) {
+ 	opt := applyOptions(options...)
+ 
++	if rAddrPort.IsValid() {
++		if err := CheckDestination(rAddrPort.Addr()); err != nil {
++			return nil, err
++		}
++	}
+ 	lc, address, err := listenConfig(network, address, rAddrPort, opt)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return lc.ListenPacket(ctx, network, address)
++	pc, err := lc.ListenPacket(ctx, network, address)
++	if err != nil {
++		return nil, err
++	}
++	return admitPacketSocket(pc), nil
+ }
+ 
+ // Listen creates a TCP listener with the same socket policy as ListenPacket.
+@@ -137,9 +146,19 @@ func listenConfig(network, address string, rAddrPort netip.AddrPort, opt option)
+ 	return lc, address, nil
+ }
+ 
+-func dialContext(ctx context.Context, network string, destination netip.Addr, port string, opt option) (net.Conn, error) {
++func dialContext(ctx context.Context, network string, destination netip.Addr, port string, opt option) (conn net.Conn, err error) {
+ 	var address string
+ 	destination, port = resolver.LookupIP4P(destination, port)
++	if err := CheckDestination(destination); err != nil {
++		return nil, err
++	}
++	if localDestination(destination) {
++		defer func() {
++			if err == nil {
++				conn, err = admitConnection(conn, destination)
++			}
++		}()
++	}
+ 	address = net.JoinHostPort(destination.String(), port)
+ 
+ 	netDialer := opt.netDialer
+@@ -184,7 +203,7 @@ func dialContext(ctx context.Context, network string, destination netip.Addr, po
+ 			bindMarkToDialer(opt.routingMark, dialer, network, destination)
+ 		}
+ 		if opt.tfo && !DisableTFO {
+-			return dialTFO(ctx, *dialer, network, address)
++			return dialTFO(ctx, *dialer, network, address, destination)
+ 		}
+ 	}
+ 
+diff --git a/component/dialer/local_destinations.go b/component/dialer/local_destinations.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ad25fab55701302295fb4c518da42c10f5459fe
+--- /dev/null
++++ b/component/dialer/local_destinations.go
+@@ -0,0 +1,124 @@
++//go:build go1.24
++
++package dialer
++
++import (
++	"errors"
++	"fmt"
++	"io"
++	"net"
++	"net/netip"
++	"runtime"
++	"sync"
++	"sync/atomic"
++	"weak"
++)
++
++var ErrLocalDestination = errors.New("local destination blocked by FlClash")
++var blockLocal atomic.Bool
++var sharedSpace = netip.MustParsePrefix("100.64.0.0/10")
++var nat64 = netip.MustParsePrefix("64:ff9b::/96")
++var thisNetwork = netip.MustParsePrefix("0.0.0.0/8")
++
++var oldSockets = struct {
++	sync.Mutex
++	close map[any]func()
++}{close: make(map[any]func())}
++
++func SetBlockLocalDestinations(block bool) bool {
++	oldSockets.Lock()
++	defer oldSockets.Unlock()
++	if blockLocal.Swap(block) == block {
++		return false
++	}
++	if block {
++		for _, closeSocket := range oldSockets.close {
++			closeSocket()
++		}
++		clear(oldSockets.close)
++	}
++	return true
++}
++
++func BlockLocalDestinations() bool { return blockLocal.Load() }
++
++func localDestination(ip netip.Addr) bool {
++	ip = ip.Unmap().WithZone("")
++	if nat64.Contains(ip) {
++		raw := ip.As16()
++		ip = netip.AddrFrom4([4]byte(raw[12:]))
++	}
++	return !ip.IsGlobalUnicast() || ip.IsPrivate() || sharedSpace.Contains(ip) || thisNetwork.Contains(ip)
++}
++
++func CheckDestination(ip netip.Addr) error {
++	if blockLocal.Load() && localDestination(ip) {
++		return fmt.Errorf("%w: %s", ErrLocalDestination, ip)
++	}
++	return nil
++}
++
++// Keep the native socket (and its packet fast paths) while protection is off.
++// A weak reference lets an abandoned or closed socket be collected as usual.
++func rememberSocket[T any, P interface {
++	*T
++	io.Closer
++}](conn P) {
++	ref := weak.Make((*T)(conn))
++	oldSockets.close[ref] = func() {
++		if c := ref.Value(); c != nil {
++			_ = P(c).Close()
++		}
++	}
++	runtime.AddCleanup((*T)(conn), func(key weak.Pointer[T]) {
++		oldSockets.Lock()
++		delete(oldSockets.close, key)
++		oldSockets.Unlock()
++	}, ref)
++}
++
++func admitConnection(conn net.Conn, ip netip.Addr) (net.Conn, error) {
++	if !localDestination(ip) {
++		return conn, nil
++	}
++	oldSockets.Lock()
++	defer oldSockets.Unlock()
++	if err := CheckDestination(ip); err != nil {
++		_ = conn.Close()
++		return nil, err
++	}
++	switch c := conn.(type) {
++	case *net.TCPConn:
++		rememberSocket(c)
++	case *net.UDPConn:
++		rememberSocket(c)
++	}
++	return conn, nil
++}
++
++func admitPacketSocket(pc net.PacketConn) net.PacketConn {
++	oldSockets.Lock()
++	defer oldSockets.Unlock()
++	if !blockLocal.Load() {
++		if c, ok := pc.(*net.UDPConn); ok {
++			rememberSocket(c)
++			return pc
++		}
++	}
++	return &checkedPacketConn{pc}
++}
++
++type checkedPacketConn struct{ net.PacketConn }
++
++func (c *checkedPacketConn) WriteTo(data []byte, addr net.Addr) (int, error) {
++	if BlockLocalDestinations() {
++		peer, ok := addr.(interface{ AddrPort() netip.AddrPort })
++		if !ok {
++			return 0, ErrLocalDestination
++		}
++		if err := CheckDestination(peer.AddrPort().Addr()); err != nil {
++			return 0, err
++		}
++	}
++	return c.PacketConn.WriteTo(data, addr)
++}
+diff --git a/component/dialer/tfo.go b/component/dialer/tfo.go
+index 76fe94d021964500e26a0fc2811893086d47dd9e..3b68373e485748dd531f1aaf8e712f7274e38699 100644
+--- a/component/dialer/tfo.go
++++ b/component/dialer/tfo.go
+@@ -4,6 +4,7 @@ import (
+ 	"context"
+ 	"io"
+ 	"net"
++	"net/netip"
+ 	"time"
+ 
+ 	"github.com/metacubex/tfo-go"
+@@ -125,7 +126,7 @@ func (c *tfoConn) WriterReplaceable() bool {
+ 	return c.Conn != nil
+ }
+ 
+-func dialTFO(ctx context.Context, netDialer net.Dialer, network, address string) (net.Conn, error) {
++func dialTFO(ctx context.Context, netDialer net.Dialer, network, address string, destination netip.Addr) (net.Conn, error) {
+ 	ctx, cancel := context.WithTimeout(context.Background(), DefaultTCPTimeout)
+ 	dialer := tfo.Dialer{Dialer: netDialer, DisableTFO: false}
+ 	return &tfoConn{
+@@ -133,7 +134,14 @@ func dialTFO(ctx context.Context, netDialer net.Dialer, network, address string)
+ 		cancel: cancel,
+ 		ctx:    ctx,
+ 		dialFn: func(ctx context.Context, earlyData []byte) (net.Conn, error) {
+-			return dialer.DialContext(ctx, network, address, earlyData)
++			if err := CheckDestination(destination); err != nil {
++				return nil, err
++			}
++			conn, err := dialer.DialContext(ctx, network, address, earlyData)
++			if err != nil {
++				return nil, err
++			}
++			return admitConnection(conn, destination)
+ 		},
+ 	}, nil
+ }
+diff --git a/listener/sing_tun/prepare.go b/listener/sing_tun/prepare.go
+index e97771c44544a752005276bef91da1a78de23cbd..d8da5c26f17c91d63cc27a7c600737f28a0e3cea 100644
+--- a/listener/sing_tun/prepare.go
++++ b/listener/sing_tun/prepare.go
+@@ -11,6 +11,7 @@ import (
+ 
+ 	tun "github.com/metacubex/sing-tun"
+ 	"github.com/metacubex/sing-tun/ping"
++	"github.com/metacubex/sing/common/buf"
+ 	M "github.com/metacubex/sing/common/metadata"
+ 	N "github.com/metacubex/sing/common/network"
+ )
+@@ -22,6 +23,9 @@ func (h *ListenerHandler) PrepareConnection(network string, source M.Socksaddr,
+ 			log.Infoln("[ICMP] %s %s --> %s using fake ping echo", network, source, destination)
+ 			return nil, nil
+ 		}
++		if err := dialer.CheckDestination(destination.Addr); err != nil {
++			return nil, err
++		}
+ 		log.Infoln("[ICMP] %s %s --> %s using DIRECT", network, source, destination)
+ 		directRouteDestination, err := ping.ConnectDestination(context.TODO(), log.SingLogger, dialer.ICMPControl(destination.Addr), destination.Addr, routeContext, timeout)
+ 		if err != nil {
+@@ -29,7 +33,7 @@ func (h *ListenerHandler) PrepareConnection(network string, source M.Socksaddr,
+ 			return nil, err
+ 		}
+ 		log.Debugln("[ICMP] success connect to %s", destination)
+-		return directRouteDestination, nil
++		return checkedPingDestination{directRouteDestination, destination.Addr}, nil
+ 	}
+ 	return nil, nil
+ }
+@@ -50,3 +54,15 @@ func (h *ListenerHandler) skipPingForwardingByAddr(addr netip.Addr) bool {
+ 	}
+ 	return false
+ }
++
++type checkedPingDestination struct {
++	tun.DirectRouteDestination
++	ip netip.Addr
++}
++
++func (d checkedPingDestination) WritePacket(packet *buf.Buffer) error {
++	if err := dialer.CheckDestination(d.ip); err != nil {
++		return err
++	}
++	return d.DirectRouteDestination.WritePacket(packet)
++}
+diff --git a/transport/hysteria/conns/faketcp/tcp_linux.go b/transport/hysteria/conns/faketcp/tcp_linux.go
+index 0842b03626a5766b3a94c873b669dc5d491d119b..31195e76fb42c80d1c59f1b2678015b151ed356b 100644
+--- a/transport/hysteria/conns/faketcp/tcp_linux.go
++++ b/transport/hysteria/conns/faketcp/tcp_linux.go
+@@ -224,6 +224,9 @@ func (conn *TCPConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
+ 
+ 		var lport int
+ 		if conn.tcpconn != nil {
++			if err := dialer.CheckDestination(raddr.AddrPort().Addr()); err != nil {
++				return 0, err
++			}
+ 			lport = conn.tcpconn.LocalAddr().(*net.TCPAddr).Port
+ 		} else {
+ 			lport = conn.listener.Addr().(*net.TCPAddr).Port
+@@ -405,6 +408,9 @@ func Dial(network, address string) (*TCPConn, error) {
+ 	var lTcpAddr *net.TCPAddr
+ 	var lIpAddr *net.IPAddr
+ 	rAddrPort := raddr.AddrPort()
++	if err := dialer.CheckDestination(rAddrPort.Addr()); err != nil {
++		return nil, err
++	}
+ 	ifaceName := dialer.DefaultInterface.Load()
+ 	if ifaceName == "" {
+ 		if finder := dialer.DefaultInterfaceFinder.Load(); finder != nil {
+diff --git a/tunnel/connection.go b/tunnel/connection.go
+index 3a66a76e545826ecaba8a938ba7d199a58e676d0..599c28fa8a711a66d5736c4d10fa575a1e1bdfcb 100644
+--- a/tunnel/connection.go
++++ b/tunnel/connection.go
+@@ -9,6 +9,7 @@ import (
+ 	"time"
+ 
+ 	N "github.com/metacubex/mihomo/common/net"
++	"github.com/metacubex/mihomo/component/dialer"
+ 	C "github.com/metacubex/mihomo/constant"
+ 	"github.com/metacubex/mihomo/log"
+ )
+@@ -156,6 +157,9 @@ func handleUDPToRemote(packet C.UDPPacket, pc C.PacketConn, addr *net.UDPAddr) e
+ 		return errors.New("udp addr invalid")
+ 	}
+ 
++	if err := dialer.CheckDestination(addr.AddrPort().Addr()); err != nil {
++		return err
++	}
+ 	if _, err := pc.WriteTo(packet.Data(), addr); err != nil {
+ 		return err
+ 	}
+diff --git a/tunnel/dns_dialer.go b/tunnel/dns_dialer.go
+index c409a298977cbdcd59fbb651c9570a4a54f825b4..e3cf837cdbdbb62fb26d7a4dab75fb800ebdc526 100644
+--- a/tunnel/dns_dialer.go
++++ b/tunnel/dns_dialer.go
+@@ -84,7 +84,7 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
+ 			return dialer.DialContext(ctx, network, addr, opts...)
+ 		}
+ 
+-		if proxyAdapter.IsL3Protocol(metadata) { // L3 proxy should resolve domain before to avoid loopback
++		if proxyAdapter.IsL3Protocol(metadata) || dialer.BlockLocalDestinations() { // L3 proxy should resolve domain before to avoid loopback
+ 			if !metadata.Resolved() {
+ 				dstIP, err := resolver.ResolveIPWithResolver(ctx, metadata.Host, r)
+ 				if err != nil {
+diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
+index 831e195f2da4081f63a01032d75718fd8ee814f7..6c8e53f3a750f508d83cd8ca68df5b6149481420 100644
+--- a/tunnel/tunnel.go
++++ b/tunnel/tunnel.go
+@@ -15,6 +15,7 @@ import (
+ 	"github.com/metacubex/mihomo/common/atomic"
+ 	N "github.com/metacubex/mihomo/common/net"
+ 	"github.com/metacubex/mihomo/common/utils"
++	"github.com/metacubex/mihomo/component/dialer"
+ 	"github.com/metacubex/mihomo/component/loopback"
+ 	"github.com/metacubex/mihomo/component/nat"
+ 	"github.com/metacubex/mihomo/component/process"
+@@ -288,6 +289,11 @@ func needLookupIP(metadata *C.Metadata) bool {
+ }
+ 
+ func preHandleMetadata(metadata *C.Metadata) error {
++	if metadata.DstIP.IsValid() && dialer.BlockLocalDestinations() && !resolver.IsFakeIP(metadata.DstIP) {
++		if err := dialer.CheckDestination(metadata.DstIP); err != nil {
++			return err
++		}
++	}
+ 	// preprocess enhanced-mode metadata
+ 	if needLookupIP(metadata) {
+ 		host, exist := resolver.FindHostByIP(metadata.DstIP)
+@@ -521,6 +527,9 @@ func handleTCPConn(connCtx C.ConnContext) {
+ 	preHandleFailed := false
+ 	if err := preHandleMetadata(metadata); err != nil {
+ 		log.Debugln("[Metadata PreHandle] error: %s", err)
++		if errors.Is(err, dialer.ErrLocalDestination) {
++			return
++		}
+ 		preHandleFailed = true
+ 	}
+ 
+@@ -733,7 +742,7 @@ func shouldStopRetry(err error) bool {
+ 	if errors.Is(err, resolver.ErrIPv6Disabled) {
+ 		return true
+ 	}
+-	if errors.Is(err, loopback.ErrReject) {
++	if errors.Is(err, loopback.ErrReject) || errors.Is(err, dialer.ErrLocalDestination) {
+ 		return true
+ 	}
+ 	return false

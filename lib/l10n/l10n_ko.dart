@@ -494,8 +494,77 @@ class AppLocalizationsKo extends AppLocalizations {
   String get instanceSync => '인스턴스 동기화';
 
   @override
+  String get syncSettings => '동기화 설정';
+
+  @override
+  String get syncUsed => '사용량';
+
+  @override
+  String get syncLimit => '한도';
+
+  @override
+  String get syncWarnAt => '경고 기준';
+
+  @override
+  String get syncReached => '도달';
+
+  @override
+  String get syncWarningHint => '양수를 GB 단위로 입력하세요. 비워 두면 이 Mac의 경고가 꺼집니다.';
+
+  @override
+  String get syncRefresh => '새로 고침';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return '$total대 중 $ready대 응답 · 1분마다 새로 고침';
+  }
+
+  @override
+  String get syncSendOneQuestion => '이 기기로 설정을 보낼까요?';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return '전체 $count대로 설정을 보낼까요?';
+  }
+
+  @override
+  String get syncSendDescription =>
+      '대상 기기의 프로필, 프록시 선택 및 동기화 설정을 바꿉니다. 프록시 켜기/끄기 상태도 이 Mac과 같아집니다.';
+
+  @override
+  String get syncResetQuestion => '원격 사용량을 초기화할까요?';
+
+  @override
+  String syncResetMessage(String used) {
+    return '사용량을 $used에서 0으로 초기화합니다. 한도와 사용 기록은 유지됩니다.';
+  }
+
+  @override
+  String get syncReadOnly => '이 기기는 사용량을 제공하지만 할당량만 따로 변경할 수 없습니다.';
+
+  @override
+  String syncBadgeCount(int count) {
+    return '$count대가 사용량 경고 기준에 도달했습니다';
+  }
+
+  @override
+  String get syncWarningTitle => '사용량 경고';
+
+  @override
+  String get syncReview => '보내기 전 확인';
+
+  @override
+  String get syncResetUsage => '사용량 초기화';
+
+  @override
+  String get syncQuotaUnavailable => '이 수신 기기의 사용량과 한도를 읽을 수 없습니다.';
+
+  @override
+  String get syncPreviewSkipped => '사용량을 읽을 수 없는 수신 기기는 건너뜁니다.';
+
+  @override
   String get instanceSyncHint =>
-      '전송하면 수신 측의 프로필, 프록시 선택, 설정 및 실행 상태를 교체합니다. 동기화 주소와 비밀 키는 각 Mac에 그대로 남습니다. 수신 측의 비밀 키가 있는 Mac은 해당 기기의 사용 기록도 조회할 수 있습니다.';
+      '사용량을 누르면 카운터를 초기화하고, 막대를 누르면 경고 기준을, 한도를 누르면 사용 한도를 변경할 수 있습니다.';
 
   @override
   String get syncReceive => 'utun4에서 설정 받기';
@@ -510,13 +579,42 @@ class AppLocalizationsKo extends AppLocalizations {
   String get syncReceiverSettings => '수신 포트 및 비밀 키';
 
   @override
-  String get syncNotAcknowledged => '이 Mac에서 확인 응답이 없음';
+  String syncSettingRequired(String setting) {
+    return '업데이트가 거부되었습니다. ‘$setting’ 설정을 켜야 합니다.';
+  }
+
+  @override
+  String get syncFailed => '인스턴스 동기화 실패';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return '동기화 프로토콜 $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return '업데이트가 거부되었습니다. 이 Mac의 동기화 프로토콜은 $local이고 상대 Mac은 $remote입니다.';
+  }
+
+  @override
+  String get syncVersionUnavailable => '수신 측에서 동기화 프로토콜 버전을 보내지 않았습니다.';
+
+  @override
+  String get syncApplyFailed => '수신 측에서 설정을 저장하거나 적용하지 못했습니다.';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return '송신 측: $sender · 수신 측: $receiver';
+  }
+
+  @override
+  String get syncNotAcknowledged => '이 Mac에서 확인 응답이 없습니다. 연결과 공유 비밀 키를 확인하세요.';
 
   @override
   String get syncAddPeer => '대상 추가';
 
   @override
-  String get syncPushAll => '모든 대상에 설정 보내기';
+  String get syncPushAll => '모두에게 보내기…';
 
   @override
   String get syncPortHint => '1024~65535 사이의 포트를 입력하세요';
@@ -528,6 +626,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get syncSecretHint => '16자 이상의 비밀 키를 사용하세요';
+
+  @override
+  String get syncDestinations => '원격 기기';
 
   @override
   String get syncDestination => '대상';
@@ -3055,6 +3156,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return '데이터를 지우지 못했습니다: $detail';
   }
+
+  @override
+  String get blockLocalDestinations => '로컬 주소로의 연결 차단';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      '모든 프로필과 라우팅 모드에 적용됩니다. 로컬 DNS 서버와 상위 프록시를 사용하지 못할 수 있습니다.';
 
   @override
   String get bypassPrivateRoute => '사설 주소 우회';

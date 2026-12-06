@@ -14,6 +14,7 @@ extension PageLabelL10n on PageLabel {
       PageLabel.tools => appLocalizations.tools,
       PageLabel.logs => appLocalizations.logs,
       PageLabel.usage => appLocalizations.usageHistory,
+      PageLabel.instanceSync => appLocalizations.instanceSync,
       PageLabel.requests => appLocalizations.requests,
       PageLabel.resources => appLocalizations.resources,
       PageLabel.dns => appLocalizations.dnsQueries,

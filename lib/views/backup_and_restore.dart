@@ -12,16 +12,13 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/views/instance_sync.dart';
 import 'package:fl_clash/widgets/config_item.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class BackupAndRestore extends ConsumerStatefulWidget {
-  final bool showInstanceSync;
-
-  const BackupAndRestore({super.key, this.showInstanceSync = false});
+  const BackupAndRestore({super.key});
 
   @override
   ConsumerState<BackupAndRestore> createState() => _BackupAndRestoreState();
@@ -247,7 +244,6 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
               ),
             ],
           ),
-          if (widget.showInstanceSync) const InstanceSyncSection(),
           generateSection(
             title: appLocalizations.options,
             items: [

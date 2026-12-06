@@ -218,6 +218,23 @@ enum InterfaceNameMode { clear, follow, custom }
 
 enum RestoreOption { all, onlyProfiles }
 
+enum SyncSnapshotResult {
+  applied('OK'),
+  blockLocalDestinationsRequired('LB'),
+  versionMismatch('VM'),
+  versionUnavailable('NV'),
+  quotaUnavailable('QU'),
+  invalidSnapshot('IV'),
+  failed('ER'),
+  noReply(null);
+
+  const SyncSnapshotResult(this.reply);
+  final String? reply;
+
+  static SyncSnapshotResult fromReply(String? reply) =>
+      values.firstWhere((value) => value.reply == reply, orElse: () => noReply);
+}
+
 enum ProxiesType { tab, list }
 
 enum ProxiesLayout { loose, standard, tight }
@@ -560,6 +577,7 @@ enum PageLabel {
   usage,
   resources,
   dns,
+  instanceSync,
 }
 
 enum RuleAction {

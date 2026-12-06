@@ -490,8 +490,75 @@ class AppLocalizationsZh extends AppLocalizations {
   String get instanceSync => '实例同步';
 
   @override
-  String get instanceSyncHint =>
-      '推送会替换接收端的配置、代理选择、设置及运行状态。每台 Mac 都保留自己的同步地址和密钥。持有接收端密钥的 Mac 也可以查看其用量历史。';
+  String get syncSettings => '同步设置';
+
+  @override
+  String get syncUsed => '已用';
+
+  @override
+  String get syncLimit => '限额';
+
+  @override
+  String get syncWarnAt => '提醒阈值';
+
+  @override
+  String get syncReached => '已达到';
+
+  @override
+  String get syncWarningHint => '输入大于零的 GB 数，或留空以关闭本机上的提醒。';
+
+  @override
+  String get syncRefresh => '刷新';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return '$total 台中有 $ready 台响应 · 每分钟刷新';
+  }
+
+  @override
+  String get syncSendOneQuestion => '向此远端发送设置？';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return '向全部 $count 台远端发送设置？';
+  }
+
+  @override
+  String get syncSendDescription => '替换目标设备的配置文件、代理选择和同步设置。代理开关将与本机一致。';
+
+  @override
+  String get syncResetQuestion => '重置远端用量？';
+
+  @override
+  String syncResetMessage(String used) {
+    return '将已用流量从 $used 重置为零。限额和使用记录保持不变。';
+  }
+
+  @override
+  String get syncReadOnly => '此接收端可以报告用量，但不支持单独修改配额。';
+
+  @override
+  String syncBadgeCount(int count) {
+    return '$count 台远端已达到用量提醒阈值';
+  }
+
+  @override
+  String get syncWarningTitle => '用量提醒';
+
+  @override
+  String get syncReview => '发送前确认';
+
+  @override
+  String get syncResetUsage => '重置用量';
+
+  @override
+  String get syncQuotaUnavailable => '无法读取此接收端的用量和上限。';
+
+  @override
+  String get syncPreviewSkipped => '将跳过未能读取用量的接收端。';
+
+  @override
+  String get instanceSyncHint => '点按「已用」可重置计数，点按进度条可设置提醒阈值，点按「限额」可修改限额。';
 
   @override
   String get syncReceive => '通过 utun4 接收设置';
@@ -506,13 +573,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncReceiverSettings => '接收端口和密钥';
 
   @override
-  String get syncNotAcknowledged => '未收到此 Mac 的确认';
+  String syncSettingRequired(String setting) {
+    return '更新被拒绝：必须启用“$setting”。';
+  }
+
+  @override
+  String get syncFailed => '实例同步失败';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return '同步协议 $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return '更新已拒绝：本机的同步协议版本为 $local，对端为 $remote。';
+  }
+
+  @override
+  String get syncVersionUnavailable => '接收端未报告同步协议版本。';
+
+  @override
+  String get syncApplyFailed => '接收端无法保存或应用设置。';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return '发送端：$sender · 接收端：$receiver';
+  }
+
+  @override
+  String get syncNotAcknowledged => '未收到此 Mac 的确认。请检查连接和共享密钥。';
 
   @override
   String get syncAddPeer => '添加目标';
 
   @override
-  String get syncPushAll => '向所有目标推送设置';
+  String get syncPushAll => '发送到全部…';
 
   @override
   String get syncPortHint => '请输入 1024 到 65535 之间的端口';
@@ -524,6 +620,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSecretHint => '密钥至少需要 16 个字符';
+
+  @override
+  String get syncDestinations => '远端设备';
 
   @override
   String get syncDestination => '目标';
@@ -2979,6 +3078,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return '清除数据失败：$detail';
   }
+
+  @override
+  String get blockLocalDestinations => '阻止访问本地地址';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      '对所有配置和路由模式生效。本地 DNS 服务器和上游代理可能无法使用。';
 
   @override
   String get bypassPrivateRoute => '绕过私有路由地址';

@@ -75,11 +75,13 @@ class Dialogs {
   /// A message with nothing to decide, acknowledged with a single button.
   Future<void> showAlert({
     required InlineSpan message,
+    BuildContext? context,
     String? title,
     bool? dismissible,
   }) {
     return _showMessage(
       message: message,
+      context: context,
       title: title,
       dismissible: dismissible,
       cancelable: false,

@@ -495,8 +495,77 @@ class AppLocalizationsJa extends AppLocalizations {
   String get instanceSync => 'インスタンスの同期';
 
   @override
+  String get syncSettings => '同期設定';
+
+  @override
+  String get syncUsed => '使用量';
+
+  @override
+  String get syncLimit => '上限';
+
+  @override
+  String get syncWarnAt => '警告値';
+
+  @override
+  String get syncReached => '到達';
+
+  @override
+  String get syncWarningHint => '正の値を GB で入力します。空欄にすると、この Mac での警告を無効にします。';
+
+  @override
+  String get syncRefresh => '更新';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return '$total 台中 $ready 台が応答 · 毎分更新';
+  }
+
+  @override
+  String get syncSendOneQuestion => 'この端末に設定を送信しますか？';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return '全 $count 台に設定を送信しますか？';
+  }
+
+  @override
+  String get syncSendDescription =>
+      '送信先のプロファイル、プロキシの選択、同期設定を置き換えます。プロキシのオン・オフはこの Mac と同じになります。';
+
+  @override
+  String get syncResetQuestion => '送信先の使用量をリセットしますか？';
+
+  @override
+  String syncResetMessage(String used) {
+    return '使用量を $used からゼロに戻します。上限と利用履歴は変更されません。';
+  }
+
+  @override
+  String get syncReadOnly => 'この端末は使用量を表示できますが、使用量や上限の個別変更には対応していません。';
+
+  @override
+  String syncBadgeCount(int count) {
+    return '$count 台が使用量の警告値に到達';
+  }
+
+  @override
+  String get syncWarningTitle => '使用量の警告';
+
+  @override
+  String get syncReview => '送信前の確認';
+
+  @override
+  String get syncResetUsage => '使用量をリセット';
+
+  @override
+  String get syncQuotaUnavailable => 'この受信側の使用量と上限を取得できませんでした。';
+
+  @override
+  String get syncPreviewSkipped => '使用量を取得できない受信側はスキップされます。';
+
+  @override
   String get instanceSyncHint =>
-      '送信先のプロファイル、プロキシの選択、設定、実行状態を置き換えます。同期先とシークレットは各 Mac に保持されます。受信側のシークレットを持つ Mac は、受信側の使用履歴も閲覧できます。';
+      '使用量をクリックするとカウンターをリセットできます。バーをクリックすると警告値を、上限をクリックすると使用量の上限を変更できます。';
 
   @override
   String get syncReceive => 'utun4 で設定を受信';
@@ -511,13 +580,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncReceiverSettings => '受信ポートとシークレット';
 
   @override
-  String get syncNotAcknowledged => 'この Mac からの確認応答がありません';
+  String syncSettingRequired(String setting) {
+    return '更新が拒否されました。「$setting」を有効にしてください。';
+  }
+
+  @override
+  String get syncFailed => 'インスタンスの同期に失敗しました';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return '同期プロトコル $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return '更新が拒否されました。この Mac の同期プロトコルは $local、相手の Mac は $remote です。';
+  }
+
+  @override
+  String get syncVersionUnavailable => '受信側から同期プロトコルのバージョンが返されませんでした。';
+
+  @override
+  String get syncApplyFailed => '受信側で設定を保存または適用できませんでした。';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return '送信側：$sender · 受信側：$receiver';
+  }
+
+  @override
+  String get syncNotAcknowledged => 'この Mac から確認応答がありません。接続と共有シークレットを確認してください。';
 
   @override
   String get syncAddPeer => '送信先を追加';
 
   @override
-  String get syncPushAll => 'すべての送信先に設定を送信';
+  String get syncPushAll => 'すべてに送信…';
 
   @override
   String get syncPortHint => '1024 から 65535 までのポートを入力してください';
@@ -529,6 +627,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncSecretHint => 'シークレットは 16 文字以上にしてください';
+
+  @override
+  String get syncDestinations => 'リモート端末';
 
   @override
   String get syncDestination => '送信先';
@@ -3007,6 +3108,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return 'データを消去できませんでした：$detail';
   }
+
+  @override
+  String get blockLocalDestinations => 'ローカル宛ての接続をブロック';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      'すべてのプロファイルとルーティングモードに適用されます。ローカルの DNS サーバーや上流プロキシが使えなくなる場合があります。';
 
   @override
   String get bypassPrivateRoute => 'プライベートアドレスをバイパス';

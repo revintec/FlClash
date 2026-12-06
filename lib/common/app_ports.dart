@@ -40,6 +40,7 @@ abstract interface class NavigationPort {
     bool openLogs,
     bool hasProxies,
     bool capturing,
+    bool hasInstanceSync,
   });
 }
 

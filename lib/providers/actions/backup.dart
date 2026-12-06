@@ -26,15 +26,25 @@ class BackupAction extends _$BackupAction {
     );
   }
 
-  Future<bool> receiveSnapshot(String archivePath) async {
-    if (!ref.read(initProvider) || ref.read(safeModeProvider)) return false;
+  Future<SyncSnapshotResult> receiveSnapshot(
+    String archivePath,
+    SyncQuotaChange quota,
+  ) async {
+    if (!ref.read(initProvider) || ref.read(safeModeProvider)) {
+      return SyncSnapshotResult.failed;
+    }
     return _withWorkDir((workDir) async {
       final stagingDirPath = join(workDir, 'staging');
       final data = await compute(readInstanceSnapshot, (
         archivePath: archivePath,
         stagingDirPath: stagingDirPath,
       ));
-      final running = data.configMap!['running'] as bool;
+      final config = data.configMap!;
+      final network = config['networkProps'];
+      if (network is! Map || network['blockLocalDestinations'] != true) {
+        return SyncSnapshotResult.blockLocalDestinationsRequired;
+      }
+      final running = config['running'] as bool;
       final profiles = ref.read(profilesProvider.notifier);
       await profiles.pendingWrites;
       await applyRestore(
@@ -43,20 +53,32 @@ class BackupAction extends _$BackupAction {
         stagingDirPath: stagingDirPath,
         mirror: true,
       );
-      if (!await preferences.saveConfig(ref.read(configProvider))) return false;
+      if (!await preferences.saveConfig(ref.read(configProvider))) {
+        return SyncSnapshotResult.failed;
+      }
       final setup = ref.read(setupActionProvider.notifier);
       if (!running &&
           ref.read(isStartProvider) &&
           !await setup.setRunning(false)) {
-        return false;
+        return SyncSnapshotResult.failed;
       }
-      if (!await setup.applyProfile(force: true, silence: true)) return false;
+      if (!await setup.applyProfile(force: true, silence: true)) {
+        return SyncSnapshotResult.failed;
+      }
       if (running &&
           !ref.read(isStartProvider) &&
           !await setup.setRunning(true)) {
-        return false;
+        return SyncSnapshotResult.failed;
       }
-      return ref.read(isStartProvider) == running;
+      if (ref.read(isStartProvider) != running) {
+        return SyncSnapshotResult.failed;
+      }
+      if (quota.limit != null || quota.reset) {
+        await ref
+            .read(usageImporterProvider)
+            .changeQuota(limit: quota.limit, reset: quota.reset);
+      }
+      return SyncSnapshotResult.applied;
     });
   }
 
@@ -85,7 +107,7 @@ class BackupAction extends _$BackupAction {
     });
   }
 
-  Future<bool> _withWorkDir(Future<bool> Function(String workDir) run) async {
+  Future<T> _withWorkDir<T>(Future<T> Function(String workDir) run) async {
     final workDir = Directory(join(await appPath.tempPath, 'backup$uniqueId'));
     await workDir.create(recursive: true);
     try {
@@ -106,18 +128,20 @@ class BackupAction extends _$BackupAction {
 
   Future<String> _createArchive(String workDir, {bool? running}) async {
     final databaseSnapshotPath = join(workDir, backupDatabaseName);
-    await database.customStatement('VACUUM INTO ?', [databaseSnapshotPath]);
+    final configMap = ref.read(configProvider).toJson();
+    if (running == null) {
+      await database.customStatement('VACUUM INTO ?', [databaseSnapshotPath]);
+    } else {
+      configMap['instanceSyncVersion'] = instanceSyncVersion;
+      configMap['running'] = running;
+      await database.writeInstanceSnapshot(databaseSnapshotPath);
+    }
     final (profileIds, scriptIds, providers, mitmModules) = await (
       database.profilesDao.query().map((item) => item.id).get(),
       database.scriptsDao.query().map((item) => item.id).get(),
       database.clashProvidersDao.query().get(),
       database.mitmModulesDao.query().get(),
     ).wait;
-    final configMap = ref.read(configProvider).toJson();
-    if (running != null) {
-      configMap['instanceSyncVersion'] = 1;
-      configMap['running'] = running;
-    }
     configMap['version'] = await preferences.getVersion();
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((

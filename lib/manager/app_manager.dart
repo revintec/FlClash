@@ -5,6 +5,7 @@ import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/instance_sync.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -163,7 +164,13 @@ class _Sidebar extends ConsumerWidget {
     return NavigationSidebar(
       destinations: [
         for (final item in items)
-          SidebarDestination(glyph: item.glyph, label: item.label.label),
+          SidebarDestination(
+            glyph: item.glyph,
+            label: item.label.label,
+            badge: item.label == PageLabel.instanceSync
+                ? const _SyncWarningBadge()
+                : null,
+          ),
       ],
       selectedIndex: currentIndex,
       expanded: canExpand && sidebarExpanded,
@@ -181,6 +188,37 @@ class _Sidebar extends ConsumerWidget {
       windowControls: windowControlsOverSidebar(
         isMacOS: system.isMacOS,
         version: version,
+      ),
+    );
+  }
+}
+
+class _SyncWarningBadge extends ConsumerWidget {
+  const _SyncWarningBadge();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(initProvider)) return const SizedBox.shrink();
+    final count = ref.watch(syncWarningCountProvider);
+    if (count == 0) return const SizedBox.shrink();
+    final label = context.appLocalizations.syncBadgeCount(count);
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        decoration: ShapeDecoration(
+          color: context.colorScheme.error,
+          shape: AppShape.full,
+        ),
+        child: Text(
+          count > 99 ? '99+' : '$count',
+          textAlign: TextAlign.center,
+          style: AppTextStyle.caption2
+              .of(context, emphasized: true)
+              .copyWith(color: context.colorScheme.onError),
+          maxLines: 1,
+        ),
       ),
     );
   }

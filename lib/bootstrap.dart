@@ -187,7 +187,7 @@ class Bootstrap {
     }
     _container.read(initProvider.notifier).value = true;
     if (system.isMacOS && !safeModeBuild) {
-      _container.listen(instanceSyncProvider, (_, _) {});
+      _container.listen(syncWarningCountProvider, (_, _) {});
     }
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());

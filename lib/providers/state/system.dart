@@ -36,6 +36,9 @@ CoreOptions coreOptions(Ref ref) {
     skipCertVerify: !checkCertificate,
     delayTestTimeout: delayTestTimeout,
     mitmCapture: rsFeature && mitmCapture,
+    blockLocalDestinations: ref.watch(
+      networkSettingProvider.select((state) => state.blockLocalDestinations),
+    ),
   );
 }
 

@@ -75,13 +75,20 @@ class UsageImporter {
     listener.onCancel = sub.cancel;
   });
 
-  void _publish(Map<String, dynamic> data) {
+  ({int used, int limit}) _publish(Map<String, dynamic> data) {
     final next = (used: data['used'] as int, limit: data['limit'] as int);
     if (_latest != next && !_updates.isClosed) {
       _latest = next;
       _updates.add(next);
     }
+    return next;
   }
+
+  Future<({int used, int limit})?> readMeter() => _quotaTasks.run(() async {
+    if (!_connected()) return _savedMeter();
+    final data = await _core().usageQuota();
+    return data['pending'] == true ? database.meter().first : _publish(data);
+  });
 
   Future<void> changeQuota({int? limit, bool reset = false}) =>
       _quotaTasks.run(() => _applyQuota(limit: limit, reset: reset));
@@ -103,24 +110,25 @@ class UsageImporter {
 
   Future<void> refreshQuota() async {
     try {
-      await _readQuota();
+      await _quotaTasks.run(() async {
+        if (await _savedMeter() == null && _connected()) await _applyQuota();
+      });
     } catch (error) {
       commonPrint.log('usage quota: ${compactError(error)}');
     }
   }
 
-  Future<void> _readQuota() => _quotaTasks.run(() async {
+  Future<({int used, int limit})?> _savedMeter() async {
     final snapshot = File(
       p.join(await appPath.homeDirPath, 'usage-quota.json'),
     );
     if (await snapshot.exists()) {
-      _publish(
+      return _publish(
         jsonDecode(await snapshot.readAsString()) as Map<String, dynamic>,
       );
-    } else if (_connected()) {
-      await _applyQuota();
     }
-  });
+    return null;
+  }
 
   void start() {
     if (_running) return;

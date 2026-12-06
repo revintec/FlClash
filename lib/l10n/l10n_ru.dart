@@ -512,8 +512,81 @@ class AppLocalizationsRu extends AppLocalizations {
   String get instanceSync => 'Синхронизация экземпляров';
 
   @override
+  String get syncSettings => 'Настройки синхронизации';
+
+  @override
+  String get syncUsed => 'Использовано';
+
+  @override
+  String get syncLimit => 'Лимит';
+
+  @override
+  String get syncWarnAt => 'Порог';
+
+  @override
+  String get syncReached => 'Достигнут';
+
+  @override
+  String get syncWarningHint =>
+      'Введите положительное число ГБ или оставьте поле пустым, чтобы отключить предупреждение на этом Mac.';
+
+  @override
+  String get syncRefresh => 'Обновить';
+
+  @override
+  String syncPollSummary(int ready, int total) {
+    return 'Отвечают: $ready из $total · Обновление раз в минуту';
+  }
+
+  @override
+  String get syncSendOneQuestion => 'Отправить настройки на это устройство?';
+
+  @override
+  String syncSendAllQuestion(int count) {
+    return 'Отправить настройки на все устройства ($count)?';
+  }
+
+  @override
+  String get syncSendDescription =>
+      'Профили, выбор прокси и синхронизируемые настройки получателя будут заменены. Прокси будет включён или выключен, как на этом Mac.';
+
+  @override
+  String get syncResetQuestion => 'Сбросить удалённый счётчик?';
+
+  @override
+  String syncResetMessage(String used) {
+    return 'Сбросить счётчик с $used до нуля. Лимит и история не изменятся.';
+  }
+
+  @override
+  String get syncReadOnly =>
+      'Получатель сообщает расход трафика, но не поддерживает отдельное изменение квоты.';
+
+  @override
+  String syncBadgeCount(int count) {
+    return 'Устройств, достигших порога предупреждения: $count';
+  }
+
+  @override
+  String get syncWarningTitle => 'Предупреждение о расходе';
+
+  @override
+  String get syncReview => 'Проверка перед отправкой';
+
+  @override
+  String get syncResetUsage => 'Сбросить счётчик трафика';
+
+  @override
+  String get syncQuotaUnavailable =>
+      'Не удалось прочитать расход и лимит трафика получателя.';
+
+  @override
+  String get syncPreviewSkipped =>
+      'Получатели, у которых не удалось прочитать расход трафика, будут пропущены.';
+
+  @override
   String get instanceSyncHint =>
-      'Отправка заменит профили, выбор прокси, настройки и состояние подключения на принимающем Mac. Адреса синхронизации и секреты у каждого Mac свои. Компьютеры Mac с секретным ключом получателя также могут просматривать его историю трафика.';
+      'Нажмите на расход, чтобы сбросить счётчик, на полосу, чтобы изменить порог предупреждения, или на лимит, чтобы задать квоту.';
 
   @override
   String get syncReceive => 'Принимать настройки через utun4';
@@ -528,14 +601,45 @@ class AppLocalizationsRu extends AppLocalizations {
   String get syncReceiverSettings => 'Порт и секрет получателя';
 
   @override
+  String syncSettingRequired(String setting) {
+    return 'Обновление отклонено: необходимо включить настройку «$setting».';
+  }
+
+  @override
+  String get syncFailed => 'Сбой синхронизации';
+
+  @override
+  String syncProtocolLabel(Object version) {
+    return 'Протокол синхронизации $version';
+  }
+
+  @override
+  String syncVersionMismatch(String local, String remote) {
+    return 'Обновление отклонено: на этом Mac версия протокола синхронизации — $local, на другом — $remote.';
+  }
+
+  @override
+  String get syncVersionUnavailable =>
+      'Получатель не сообщил версию протокола синхронизации.';
+
+  @override
+  String get syncApplyFailed =>
+      'Принимающему Mac не удалось сохранить или применить настройки.';
+
+  @override
+  String syncVersions(String sender, String receiver) {
+    return 'Отправитель: $sender · Получатель: $receiver';
+  }
+
+  @override
   String get syncNotAcknowledged =>
-      'Этот Mac не подтвердил применение настроек';
+      'Нет подтверждения от этого Mac. Проверьте соединение и общий секрет.';
 
   @override
   String get syncAddPeer => 'Добавить получателя';
 
   @override
-  String get syncPushAll => 'Отправить настройки всем';
+  String get syncPushAll => 'Отправить всем…';
 
   @override
   String get syncPortHint => 'Введите порт от 1024 до 65535';
@@ -547,6 +651,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncSecretHint => 'Используйте секрет длиной не менее 16 символов';
+
+  @override
+  String get syncDestinations => 'Удалённые устройства';
 
   @override
   String get syncDestination => 'Получатель';
@@ -3150,6 +3257,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return 'Не удалось очистить данные: $detail';
   }
+
+  @override
+  String get blockLocalDestinations => 'Блокировать локальные адреса';
+
+  @override
+  String get blockLocalDestinationsDesc =>
+      'Действует для всех профилей и режимов маршрутизации. Локальные DNS-серверы и вышестоящие прокси могут перестать работать.';
 
   @override
   String get bypassPrivateRoute => 'Обходить частные адреса';
