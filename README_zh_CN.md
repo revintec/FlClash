@@ -107,12 +107,13 @@ adb shell am start -a com.follow.clash.action.TOGGLE
 以及通过 rustup 安装的 [Rust](https://rustup.rs/)。桌面端需要在对应系统上构建，Android 在任意系统上都能构建。
 
 ```bash
-git clone --recursive https://github.com/chen08209/FlClash.git
+git clone https://github.com/revintec/FlClash.git
 cd FlClash
-dart tool/prepare_ui.dart
 flutter pub get
-dart run tool/package.dart android   # 或 windows、macos、linux
+dart tool/package.dart android   # 或 windows、macos、linux
 ```
+
+[mihomo 和 Prism UI 的源码快照](VENDORED.md)已包含 FlClash 补丁，可直接从本仓库构建。
 
 安装包输出到 `dist/`。Go 内核和 Rust 库会在 Flutter 构建过程中一并编译。
 

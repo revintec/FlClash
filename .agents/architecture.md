@@ -181,7 +181,7 @@ distinguish it from a same-account process that can already read FlClash's memor
 or user-to-SYSTEM privilege escalation, not a complete security fix. An open external
 controller is inside the same boundary: its secret is stored under the account, and `/upgrade` stays mounted (it fetches
 fixed MetaCubeX release URLs, not caller-chosen code). mihomo's `IsSafePath` compares paths lexically, so a symlink inside
-the home directory escapes it; that fix belongs upstream, not in the submodule.
+the home directory escapes it; that fix belongs upstream, not in the snapshot.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -557,11 +557,10 @@ automatic retry is off because a retry after an HTTP 429 spends the same per-out
 
 The UI comes in two layers, plus the app's own widgets:
 
-- `prism_ui`, a path dependency on the submodule `plugins/prism_ui` (repository `chen08209/prism_ui`), is the UI library; `prism_ui/lib/` paths in these docs are in that submodule: the components and design tokens that know nothing of FlClash. Shapes,
+- `prism_ui`, a path dependency on the [vendored snapshot](../VENDORED.md) in `plugins/prism_ui`, is the UI library; `prism_ui/lib/` paths in these docs are in that package: the components and design tokens that know nothing of FlClash. Shapes,
   surfaces, motion, colors, the scaffold's layout (`PrismScaffold`, `ScaffoldBar`, `AppBar`), sheets, popups, list rows and groups, buttons, glass, and the glyph engine with the few
   glyphs the components draw themselves (`Glyphs`). It ships no app assets and names nothing from the app; its own
-  shader goes with it as `packages/prism_ui/shaders/liquid_glass.frag`. A change to it lands and publishes there
-  first, then this app moves its version constraint. Its `pubspec.yaml`
+  shader goes with it as `packages/prism_ui/shaders/liquid_glass.frag`. Upstream updates are imported into the snapshot. Its `pubspec.yaml`
   is the boundary: it cannot import `package:fl_clash`, Riverpod, or
   anything else it does not declare.
 - `lib/ui/` is what FlClash adds on top: the app's glyphs (`AppGlyphs`), the fonts it bundles (`FontFamily`,
@@ -1819,7 +1818,7 @@ Build configuration defaults live in `plugins/setup/setup_hooks/lib/src/options.
 `core_version` in `build_config.yaml` is the mihomo release tag the `core/Clash.Meta` fork is based on. Upstream injects
 its version only from its own CI, so the fork alone reports the placeholder `1.10.0` in `/version` and in protocol
 user agents; `GoBuilder` passes the value as `-X github.com/metacubex/mihomo/constant.Version=...` for every build,
-local and CI alike. Bump it whenever the submodule moves onto a new upstream release.
+local and CI alike. Bump it whenever the snapshot moves onto a new upstream release.
 
 ### Packaging
 

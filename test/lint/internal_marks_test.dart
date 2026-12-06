@@ -102,8 +102,14 @@ void main() {
     }
   });
 
-  test('no tracked file names the project coordination', () {
-    final listed = Process.runSync('git', ['ls-files', '-z']);
+  test('no tracked project file names the project coordination', () {
+    final listed = Process.runSync('git', [
+      'ls-files',
+      '-z',
+      '--',
+      '.',
+      ':(exclude,attr:linguist-vendored)',
+    ]);
     expect(listed.exitCode, 0, reason: '${listed.stderr}');
     final offenders = <String>[];
     for (final path in (listed.stdout as String).split('\x00')) {

@@ -2,3 +2,6 @@
 lib/**/generated/** -whitespace
 core/patches/*.patch text eol=lf -whitespace
 plugins/patches/*.patch text eol=lf -whitespace
+# Preserve upstream snapshot bytes, including line endings and whitespace.
+core/Clash.Meta/** -text -whitespace linguist-vendored
+plugins/prism_ui/** -text -whitespace linguist-vendored

@@ -8,20 +8,8 @@ build, the only kind a shared host may run.
 
 ## Building
 
-Update submodules first. The ClashMeta Go core lives in `core/Clash.Meta/`, the UI library in `plugins/prism_ui/`.
-
-```bash
-git submodule update --init --recursive
-dart tool/prepare_ui.dart
-```
-
-The UI preparation step applies the sidebar badge patch to the pinned Prism UI checkout. It is safe to repeat,
-and stops on conflicting local changes. `make submodules`, the packager, and CI run it automatically.
-
-Desktop and Android builds and `make core-check core-test` apply the quota and local destination patches from `core/patches/` to the
-submodule working tree. Before standalone Go commands, run `make core-prepare`. To remove them before updating the pin, reverse each with
-`git -C core/Clash.Meta apply -R ../patches/<name>.patch`, starting with the local destination patch. Resolve a conflict with
-local edits before continuing; the preparation step never resets the submodule.
+The mihomo and Prism UI sources are tracked in `core/Clash.Meta/` and `plugins/prism_ui/` with the FlClash patches already applied.
+[VENDORED.md](../VENDORED.md) records the upstream commits, licenses and patch order.
 
 Full package build, including Go core, Flutter, and packaging, runs through `tool/package.dart` (`make package`,
 `make package-android`, with `ARCH=`, `FORM=` and `DRY=1`). Run it with `dart`, not `dart run`, which first runs

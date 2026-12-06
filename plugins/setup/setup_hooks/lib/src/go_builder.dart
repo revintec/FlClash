@@ -33,10 +33,6 @@ class GoBuilder {
   String get _outputPath => p.join(rootDir, config.outputDir);
 
   Future<BuildExecution> build(Target target) async {
-    runCommand('go', [
-      'run',
-      './patches/apply.go',
-    ], workingDirectory: _corePath);
     final outDir = p.join(_outputPath, target.platformDir);
     ensureDir(outDir);
 
@@ -180,13 +176,7 @@ class GoBuilder {
       }
     }
 
-    for (final name in const [
-      'go.mod',
-      'go.sum',
-      'patches/apply.go',
-      'patches/usage-quota.patch',
-      'patches/local-destinations.patch',
-    ]) {
+    for (final name in const ['go.mod', 'go.sum']) {
       final filePath = p.join(_corePath, name);
       if (File(filePath).existsSync()) inputs.add(filePath);
     }

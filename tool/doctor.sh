@@ -22,19 +22,11 @@ optional() {
 }
 
 echo 'Required'
-required git 'submodules and versioning'
+required git 'versioning'
 required flutter 'every build and test'
 required dart 'tool/ scripts'
 required go 'the build hook compiles the Go core, even for flutter test'
 required cargo 'the build hook compiles the Helper and rust_api'
-
-for module in core/Clash.Meta plugins/prism_ui; do
-  if [ -n "$(ls -A "$root/$module" 2>/dev/null)" ]; then
-    ok "submodule $module"
-  else
-    need "submodule $module is empty: make submodules"
-  fi
-done
 
 go_version="$(sed -n 's/^go //p' "$root/core/go.mod")"
 if has go; then

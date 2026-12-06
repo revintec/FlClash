@@ -32,7 +32,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          submodules: true
 
       - name: Test git hooks
         run: bash tool/hooks/test.sh
@@ -50,10 +49,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-
-      - &prepare_ui
-        name: Prepare the sidebar dependency
-        run: dart tool/prepare_ui.dart
 
       - name: Install Linux build dependencies
         run: |
@@ -93,8 +88,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -102,8 +95,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-
-      - *prepare_ui
 
       - name: Validate local Flutter packages
         run: bash tool/check_plugins.sh
@@ -132,8 +123,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -175,8 +164,6 @@ jobs:
         if: matrix.platform == 'windows'
         run: git config --global core.longpaths true
 
-      - *prepare_ui
-
       - name: Install dependencies
         run: flutter pub get
 
@@ -192,8 +179,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -211,12 +196,12 @@ jobs:
             echo 'No Go tests found in core/; the test step would pass vacuously.' >&2
             exit 1
           fi
-          test -z "$(gofmt -l ./*.go ./cmd ./mobile ./patches ./platform ./timezone ./tun)" || {
-            gofmt -l ./*.go ./cmd ./mobile ./patches ./platform ./timezone ./tun >&2
+          test -z "$(gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun)" || {
+            gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun >&2
             exit 1
           }
           make -C .. core-test
-          go vet . ./cmd/... ./patches
+          go vet . ./cmd/...
           GOOS=linux go vet ./platform
 
       - name: Validate the Android core library
@@ -235,8 +220,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -253,8 +236,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-
-      - *prepare_ui
 
       - name: Install dependencies
         run: flutter pub get
@@ -422,8 +403,6 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Apply the tag's version
         shell: bash
@@ -466,8 +445,6 @@ jobs:
           channel: ${{ matrix.flutter-channel || 'stable' }}
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-
-      - *prepare_ui
 
       - name: Setup Xcode
         if: startsWith(matrix.platform,'macos')
@@ -531,7 +508,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          submodules: true
 
       - name: Apply the tag's version
         env:
@@ -551,8 +527,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-
-      - *prepare_ui
 
       - name: Install dependencies
         run: flutter pub get

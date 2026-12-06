@@ -167,7 +167,6 @@ List<Step> planBuild(
 }) {
   final defines = buildDefines(env: env, tag: tag);
   final steps = <Step>[
-    Command('dart', ['tool/prepare_ui.dart'], workingDirectory: context.root),
     Task('write env.json with ${jsonEncode(defines)}', () async {
       File(context.path('env.json')).writeAsStringSync(jsonEncode(defines));
     }),

@@ -131,18 +131,15 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release b
 host, except Android, which builds anywhere.
 
 ```bash
-git clone --recursive https://github.com/revintec/FlClash.git
+git clone https://github.com/revintec/FlClash.git
 cd FlClash
-dart tool/prepare_ui.dart
 flutter pub get
-dart run tool/package.dart android   # or windows, macos, linux
+dart tool/package.dart android   # or windows, macos, linux
 ```
 
 Packages land in `dist/`. The Go core and the Rust libraries are compiled as part of the Flutter build.
 
-The build applies the [usage quota](core/patches/usage-quota.patch) and [local destination](core/patches/local-destinations.patch) patches to the pinned Mihomo submodule.
-For standalone Go commands, run `make core-prepare` first (or `cd core && go run ./patches/apply.go`).
-The patched files appear as local changes in `core/Clash.Meta`; the submodule stays at its upstream commit.
+The [mihomo and Prism UI snapshots](VENDORED.md) include the FlClash patches. Both build directly from this checkout.
 
 | Platform | Also needed |
 | --- | --- |
