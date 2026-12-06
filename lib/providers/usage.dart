@@ -24,24 +24,6 @@ UsageDatabase usageDatabase(Ref ref) {
 Stream<({int used, int limit})> usageMeter(Ref ref) =>
     ref.watch(usageImporterProvider).meter;
 
-@riverpod
-Stream<List<UsageLine>> usageHistory(
-  Ref ref, {
-  required bool byApp,
-  required DateTime? day,
-  required String search,
-  required int page,
-  String? process,
-}) => ref
-    .watch(usageDatabaseProvider)
-    .history(
-      byApp: byApp,
-      day: day,
-      search: search,
-      page: page,
-      process: process,
-    );
-
 @Riverpod(keepAlive: true)
 UsageImporter usageImporter(Ref ref) {
   final importer = UsageImporter(

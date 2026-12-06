@@ -1554,8 +1554,10 @@ The first upgrade from a SQLite-only meter waits for Flutter to import the old j
 
 On macOS, Usage history lists the saved Instance Sync destinations alongside the local database. The existing
 TLS-PSK receiver on utun4 accepts bounded `FCU1` history queries separately from `FCS2` settings pushes. It runs
-only the local paginated history query, with calendar dates interpreted on the receiver. Reading a page neither
-applies a settings snapshot nor transfers the database, quota, or peer secrets.
+local reports for time bounds, chart bins, groups, and paginated connections. The first request also describes a
+valid first page of apps: an older receiver ignores the report name and returns that page instead of chart bounds.
+The reader then uses only the older paginated app and connection queries, with calendar dates interpreted on the
+receiver. Reading history neither applies a settings snapshot nor transfers the database, quota, or peer secrets.
 
 Generated Drift output lives in `lib/database/generated/database.g.dart`. After schema changes, run code generation and add or update focused database tests under `test/database/` when converter or migration behavior changes.
 

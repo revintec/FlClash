@@ -86,6 +86,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageLastSeen => 'Last recorded';
 
   @override
+  String get usageZoomIn => 'Zoom in';
+
+  @override
+  String get usageZoomOut => 'Zoom out';
+
+  @override
+  String get usageLegacyPeer =>
+      'This Mac shares apps and connections. Update FlClash on the paired Mac to see the chart and group usage by domain.';
+
+  @override
+  String get usageClearRange => 'Clear selection';
+
+  @override
+  String usageDurationDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageRangeHint => 'Drag across the bars to select a time range.';
+
+  @override
   String get usageHistory => 'Usage history';
 
   @override

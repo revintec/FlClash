@@ -84,6 +84,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageLastSeen => '最后记录';
 
   @override
+  String get usageZoomIn => '放大';
+
+  @override
+  String get usageZoomOut => '缩小';
+
+  @override
+  String get usageLegacyPeer =>
+      '这台 Mac 可共享应用和连接记录。请在配对的 Mac 上更新 FlClash，即可查看图表并按域名汇总用量。';
+
+  @override
+  String get usageClearRange => '清除选择';
+
+  @override
+  String usageDurationDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    return '$count 小时';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get usageRangeHint => '在柱状图上拖动以选择时间范围。';
+
+  @override
   String get usageHistory => '用量历史';
 
   @override

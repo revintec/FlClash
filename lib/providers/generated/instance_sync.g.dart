@@ -142,86 +142,6 @@ final class UsageDestinationsProvider
 
 String _$usageDestinationsHash() => r'2e7185c5a8b8ec0a7a617dfcfed4d4e8c300f896';
 
-@ProviderFor(remoteUsageHistory)
-final remoteUsageHistoryProvider = RemoteUsageHistoryFamily._();
-
-final class RemoteUsageHistoryProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<UsageLine>>,
-          List<UsageLine>,
-          FutureOr<List<UsageLine>>
-        >
-    with $FutureModifier<List<UsageLine>>, $FutureProvider<List<UsageLine>> {
-  RemoteUsageHistoryProvider._({
-    required RemoteUsageHistoryFamily super.from,
-    required (String, UsagePageQuery) super.argument,
-  }) : super(
-         retry: _noRetry,
-         name: r'remoteUsageHistoryProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$remoteUsageHistoryHash();
-
-  @override
-  String toString() {
-    return r'remoteUsageHistoryProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  $FutureProviderElement<List<UsageLine>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<UsageLine>> create(Ref ref) {
-    final argument = this.argument as (String, UsagePageQuery);
-    return remoteUsageHistory(ref, argument.$1, argument.$2);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is RemoteUsageHistoryProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$remoteUsageHistoryHash() =>
-    r'58ea9a795d365f8c9dad7e894001d432c1f71906';
-
-final class RemoteUsageHistoryFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<List<UsageLine>>,
-          (String, UsagePageQuery)
-        > {
-  RemoteUsageHistoryFamily._()
-    : super(
-        retry: _noRetry,
-        name: r'remoteUsageHistoryProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  RemoteUsageHistoryProvider call(String address, UsagePageQuery query) =>
-      RemoteUsageHistoryProvider._(argument: (address, query), from: this);
-
-  @override
-  String toString() => r'remoteUsageHistoryProvider';
-}
-
 @ProviderFor(InstanceSync)
 final instanceSyncProvider = InstanceSyncProvider._();
 
@@ -246,7 +166,7 @@ final class InstanceSyncProvider
   InstanceSync create() => InstanceSync();
 }
 
-String _$instanceSyncHash() => r'd5098eefa197897ef4a146164655aa14f3a7b7d7';
+String _$instanceSyncHash() => r'2c065307bac1b8fb04fc28430645dbc305326f0d';
 
 abstract class _$InstanceSync extends $AsyncNotifier<SyncSettings> {
   FutureOr<SyncSettings> build();
@@ -420,4 +340,4 @@ final class SyncWarningCountProvider extends $FunctionalProvider<int, int, int>
   }
 }
 
-String _$syncWarningCountHash() => r'348e73373f9603abe3ed626bf66c830d807ee947';
+String _$syncWarningCountHash() => r'417db54562c4fd951eee1dedec1aee12ce3e986f';

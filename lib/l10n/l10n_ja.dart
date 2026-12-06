@@ -84,6 +84,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageLastSeen => '最終記録';
 
   @override
+  String get usageZoomIn => '拡大';
+
+  @override
+  String get usageZoomOut => '縮小';
+
+  @override
+  String get usageLegacyPeer =>
+      'この Mac はアプリと接続の履歴を共有しています。ペアリングした Mac の FlClash を更新すると、グラフとドメイン別の通信量を表示できます。';
+
+  @override
+  String get usageClearRange => '選択を解除';
+
+  @override
+  String usageDurationDays(int count) {
+    return '$count日';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    return '$count時間';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    return '$count分';
+  }
+
+  @override
+  String get usageRangeHint => '棒グラフをドラッグして期間を選択します。';
+
+  @override
   String get usageHistory => '使用履歴';
 
   @override

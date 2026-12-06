@@ -86,6 +86,61 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageLastSeen => 'Последняя запись';
 
   @override
+  String get usageZoomIn => 'Приблизить';
+
+  @override
+  String get usageZoomOut => 'Отдалить';
+
+  @override
+  String get usageLegacyPeer =>
+      'Этот Mac предоставляет список приложений и подключений. Обновите FlClash на сопряжённом Mac, чтобы увидеть график и сгруппировать трафик по доменам.';
+
+  @override
+  String get usageClearRange => 'Снять выделение';
+
+  @override
+  String usageDurationDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дней',
+      many: '$count дней',
+      few: '$count дня',
+      one: '$count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count часов',
+      many: '$count часов',
+      few: '$count часа',
+      one: '$count час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count минут',
+      many: '$count минут',
+      few: '$count минуты',
+      one: '$count минута',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageRangeHint => 'Проведите по столбцам, чтобы выбрать период.';
+
+  @override
   String get usageHistory => 'История трафика';
 
   @override

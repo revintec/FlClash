@@ -84,6 +84,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageLastSeen => '마지막 기록';
 
   @override
+  String get usageZoomIn => '확대';
+
+  @override
+  String get usageZoomOut => '축소';
+
+  @override
+  String get usageLegacyPeer =>
+      '이 Mac은 앱 및 연결 기록을 공유합니다. 차트와 도메인별 사용량을 보려면 페어링된 Mac에서 FlClash를 업데이트하세요.';
+
+  @override
+  String get usageClearRange => '선택 해제';
+
+  @override
+  String usageDurationDays(int count) {
+    return '$count일';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    return '$count시간';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    return '$count분';
+  }
+
+  @override
+  String get usageRangeHint => '막대 위를 드래그하여 시간 범위를 선택하세요.';
+
+  @override
   String get usageHistory => '사용 기록';
 
   @override

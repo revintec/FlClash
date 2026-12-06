@@ -175,28 +175,27 @@ class UsageDatabase extends _$UsageDatabase {
           : {usageConnections, if (day != null) usageSlices},
     );
     return query.watch().map(
-      (rows) => [
-        for (final r in rows)
-          (
-            app: r.read<String>('app'),
-            host: byApp ? '' : r.read<String>('host'),
-            source: byApp ? '' : r.read<String>('source'),
-            port: byApp ? 0 : r.read<int>('port'),
-            network: byApp ? '' : r.read<String>('network'),
-            outbound: byApp ? '' : r.read<String>('outbound'),
-            rule: byApp ? '' : r.read<String>('rule'),
-            profile: byApp ? '' : r.read<String>('profile'),
-            failure: byApp ? '' : r.read<String>('failure'),
-            start: byApp ? 0 : r.read<int>('started'),
-            seen: byApp ? 0 : r.read<int>('seen'),
-            up: r.read<int>('sent'),
-            down: r.read<int>('received'),
-            count: r.read<int>('connections_count'),
-            closed: !byApp && r.read<int>('closed') != 0,
-            proxied: !byApp && r.read<int>('proxied') != 0,
-            auxiliary: !byApp && r.read<int>('auxiliary') != 0,
-          ),
-      ],
+      (rows) => [for (final r in rows) readUsageLine(r, byApp: byApp)],
     );
   }
 }
+
+UsageLine readUsageLine(QueryRow r, {bool byApp = false}) => (
+  app: r.read<String>('app'),
+  host: byApp ? '' : r.read<String>('host'),
+  source: byApp ? '' : r.read<String>('source'),
+  port: byApp ? 0 : r.read<int>('port'),
+  network: byApp ? '' : r.read<String>('network'),
+  outbound: byApp ? '' : r.read<String>('outbound'),
+  rule: byApp ? '' : r.read<String>('rule'),
+  profile: byApp ? '' : r.read<String>('profile'),
+  failure: byApp ? '' : r.read<String>('failure'),
+  start: byApp ? 0 : r.read<int>('started'),
+  seen: byApp ? 0 : r.read<int>('seen'),
+  up: r.read<int>('sent'),
+  down: r.read<int>('received'),
+  count: r.read<int>('connections_count'),
+  closed: !byApp && r.read<int>('closed') != 0,
+  proxied: !byApp && r.read<int>('proxied') != 0,
+  auxiliary: !byApp && r.read<int>('auxiliary') != 0,
+);

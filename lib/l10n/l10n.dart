@@ -258,6 +258,54 @@ abstract class AppLocalizations {
   /// **'Last recorded'**
   String get usageLastSeen;
 
+  /// No description provided for @usageZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get usageZoomIn;
+
+  /// No description provided for @usageZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get usageZoomOut;
+
+  /// No description provided for @usageLegacyPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'This Mac shares apps and connections. Update FlClash on the paired Mac to see the chart and group usage by domain.'**
+  String get usageLegacyPeer;
+
+  /// No description provided for @usageClearRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get usageClearRange;
+
+  /// No description provided for @usageDurationDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String usageDurationDays(int count);
+
+  /// No description provided for @usageDurationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String usageDurationHours(int count);
+
+  /// No description provided for @usageDurationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String usageDurationMinutes(int count);
+
+  /// No description provided for @usageRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag across the bars to select a time range.'**
+  String get usageRangeHint;
+
   /// No description provided for @usageHistory.
   ///
   /// In en, this message translates to:

@@ -9,7 +9,6 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/dialog.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/common/task_pool.dart';
-import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/database/usage_exchange.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -157,15 +156,7 @@ List<String> usageDestinations(Ref ref) {
   ];
 }
 
-@Riverpod(retry: _noRetry)
-Future<List<UsageLine>> remoteUsageHistory(
-  Ref ref,
-  String address,
-  UsagePageQuery query,
-) async {
-  final settings = await ref.watch(instanceSyncProvider.future);
-  if (!ref.mounted) return const [];
-  final peer = settings.peers.firstWhere((p) => p.address == address);
+Future<String> queryPeerUsage(SyncPeer peer, String query) async {
   final uri = syncAddress(peer.address);
   if (safeModeBuild || uri == null) {
     throw const FormatException('Invalid sync destination');
@@ -174,10 +165,10 @@ Future<List<UsageLine>> remoteUsageHistory(
     'host': uri.host,
     'port': uri.port,
     'secret': peer.secret,
-    'query': encodeUsageQuery(query),
+    'query': query,
   });
   if (page == null) throw StateError('Usage history unavailable');
-  return decodeUsagePage(page);
+  return page;
 }
 
 @Riverpod(keepAlive: true, retry: _noRetry)
@@ -272,18 +263,10 @@ class InstanceSync extends _$InstanceSync {
                   'editable': true,
                 });
         case 'readUsage':
-          final q = decodeUsageQuery(call.arguments as String);
-          final rows = await ref
-              .read(usageDatabaseProvider)
-              .history(
-                byApp: q.byApp,
-                day: q.day,
-                search: q.search,
-                page: q.page,
-                process: q.process,
-              )
-              .first;
-          return encodeUsagePage(rows);
+          return serveUsageQuery(
+            ref.read(usageDatabaseProvider),
+            call.arguments as String,
+          );
         default:
           throw MissingPluginException();
       }

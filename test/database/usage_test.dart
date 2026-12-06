@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/database/usage_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _record(
@@ -33,6 +34,112 @@ Map<String, dynamic> _record(
 };
 
 void main() {
+  test(
+    'chart, sorted domains and app drill-down count the same deltas in a half-open window',
+    () async {
+      final db = UsageDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final first = DateTime(2026, 1, 5).millisecondsSinceEpoch ~/ usageSliceMs;
+      DateTime at(int n) =>
+          DateTime.fromMillisecondsSinceEpoch((first + n) * usageSliceMs);
+      final scope = (
+        range: (start: first + 1, end: first + 3),
+        app: null,
+        search: '',
+      );
+      await db.store([
+        {..._record('a', at(0), up: 100, down: 40), 'host': 'Mixed.TEST.'},
+        {..._record('a', at(1), up: 108, down: 60), 'host': 'Mixed.TEST.'},
+        {..._record('a', at(2), up: 120, down: 75), 'host': 'Mixed.TEST.'},
+        {..._record('a', at(3), up: 500, down: 900), 'host': 'Mixed.TEST.'},
+        {
+          ..._record('b', at(1), up: 1, down: 80),
+          'app': 'Reader',
+          'host': 'mixed.test',
+        },
+        {
+          ..._record('c', at(1), up: 54, down: 1),
+          'app': '',
+          'host': 'zeta.test',
+        },
+        {..._record('d', at(1), down: 51), 'host': 'gamma.test'},
+        _record('internal', at(1), down: 5000, auxiliary: true),
+        _record('later-internal', at(10), down: 5000, auxiliary: true),
+      ]);
+      expect(await db.bounds().first, (start: first, end: first + 4));
+      final bins = await db.chart((start: first, step: 1), null, '').first;
+      expect(bins.take(5), [
+        (up: 100, down: 40),
+        (up: 63, down: 152),
+        (up: 12, down: 15),
+        (up: 380, down: 825),
+        (up: 0, down: 0),
+      ]);
+      for (final (sort, names) in [
+        (UsageSort.name, ['gamma.test', 'mixed.test', 'zeta.test']),
+        (UsageSort.upload, ['zeta.test', 'mixed.test', 'gamma.test']),
+        (UsageSort.download, ['mixed.test', 'gamma.test', 'zeta.test']),
+        (UsageSort.total, ['mixed.test', 'zeta.test', 'gamma.test']),
+      ]) {
+        final groups = await db
+            .groups(scope, byApp: false, sort: sort, page: 0)
+            .first;
+        expect(groups.map((g) => g.name), names);
+        expect(groups.singleWhere((g) => g.name == 'mixed.test'), (
+          name: 'mixed.test',
+          up: 21,
+          down: 115,
+          count: 2,
+        ));
+      }
+      final apps = await db
+          .groups(scope, byApp: true, sort: UsageSort.name, page: 0)
+          .first;
+      expect(apps.map((g) => (g.name, g.count)), [
+        ('', 1),
+        ('Example', 2),
+        ('Reader', 1),
+      ]);
+      final filtered = (range: scope.range, app: 'Example', search: 'mixed');
+      final records = await db
+          .domainConnections(filtered, 'mixed.test', 0)
+          .first;
+      expect((records.single.up, records.single.down), (20, 35));
+      final groupedBins = await db
+          .chart((start: first + 1, step: 2), 'Example', 'mixed')
+          .first;
+      expect(groupedBins.first, (up: 20, down: 35));
+    },
+  );
+
+  test(
+    'pages are cut after grouping and sorting across all matching domains',
+    () async {
+      final db = UsageDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final date = DateTime(2026, 1, 1);
+      final tick = date.millisecondsSinceEpoch ~/ usageSliceMs;
+      await db.store([
+        for (var i = 0; i < usagePageSize + 3; i++)
+          {..._record('connection$i', date, down: i), 'host': 'host$i.test'},
+      ]);
+      final scope = (
+        range: (start: tick, end: tick + 1),
+        app: null,
+        search: '',
+      );
+      final first = await db
+          .groups(scope, byApp: false, sort: UsageSort.download, page: 0)
+          .first;
+      final next = await db
+          .groups(scope, byApp: false, sort: UsageSort.download, page: 1)
+          .first;
+      expect(first.length, usagePageSize + 1);
+      expect(first.last, next.first);
+      expect(next.map((g) => g.down), [2, 1, 0]);
+    },
+  );
+
   test(
     'usage survives restart and replay; resetting the meter preserves daily history',
     () async {

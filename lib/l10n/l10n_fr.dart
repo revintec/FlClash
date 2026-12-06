@@ -86,6 +86,56 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usageLastSeen => 'Dernier relevé';
 
   @override
+  String get usageZoomIn => 'Zoom avant';
+
+  @override
+  String get usageZoomOut => 'Zoom arrière';
+
+  @override
+  String get usageLegacyPeer =>
+      'Ce Mac partage la liste des apps et des connexions. Mettez à jour FlClash sur le Mac jumelé pour afficher le graphique et regrouper le trafic par domaine.';
+
+  @override
+  String get usageClearRange => 'Effacer la sélection';
+
+  @override
+  String usageDurationDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours',
+      one: '1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count heures',
+      one: '1 heure',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usageDurationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageRangeHint =>
+      'Faites glisser le pointeur ou le doigt sur les barres pour sélectionner une période.';
+
+  @override
   String get usageHistory => 'Historique du trafic';
 
   @override

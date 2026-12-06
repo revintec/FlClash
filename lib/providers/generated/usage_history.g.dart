@@ -1,0 +1,436 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of '../usage_history.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(usageOverview)
+final usageOverviewProvider = UsageOverviewFamily._();
+
+final class UsageOverviewProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<UsageOverview>,
+          UsageOverview,
+          Stream<UsageOverview>
+        >
+    with $FutureModifier<UsageOverview>, $StreamProvider<UsageOverview> {
+  UsageOverviewProvider._({
+    required UsageOverviewFamily super.from,
+    required String? super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'usageOverviewProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageOverviewHash();
+
+  @override
+  String toString() {
+    return r'usageOverviewProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<UsageOverview> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<UsageOverview> create(Ref ref) {
+    final argument = this.argument as String?;
+    return usageOverview(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageOverviewProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageOverviewHash() => r'd1c8c5747dc3d970794fac4f11939a1b840247d6';
+
+final class UsageOverviewFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<UsageOverview>, String?> {
+  UsageOverviewFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'usageOverviewProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageOverviewProvider call(String? source) =>
+      UsageOverviewProvider._(argument: source, from: this);
+
+  @override
+  String toString() => r'usageOverviewProvider';
+}
+
+@ProviderFor(legacyUsagePage)
+final legacyUsagePageProvider = LegacyUsagePageFamily._();
+
+final class LegacyUsagePageProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageLine>>,
+          List<UsageLine>,
+          Stream<List<UsageLine>>
+        >
+    with $FutureModifier<List<UsageLine>>, $StreamProvider<List<UsageLine>> {
+  LegacyUsagePageProvider._({
+    required LegacyUsagePageFamily super.from,
+    required (String, UsagePageQuery) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'legacyUsagePageProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$legacyUsagePageHash();
+
+  @override
+  String toString() {
+    return r'legacyUsagePageProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageLine>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageLine>> create(Ref ref) {
+    final argument = this.argument as (String, UsagePageQuery);
+    return legacyUsagePage(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LegacyUsagePageProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$legacyUsagePageHash() => r'ba83ce378eb1ee83ef460dced65797e9ba954377';
+
+final class LegacyUsagePageFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<UsageLine>>,
+          (String, UsagePageQuery)
+        > {
+  LegacyUsagePageFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'legacyUsagePageProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LegacyUsagePageProvider call(String source, UsagePageQuery query) =>
+      LegacyUsagePageProvider._(argument: (source, query), from: this);
+
+  @override
+  String toString() => r'legacyUsagePageProvider';
+}
+
+@ProviderFor(usageChart)
+final usageChartProvider = UsageChartFamily._();
+
+final class UsageChartProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageBin>>,
+          List<UsageBin>,
+          Stream<List<UsageBin>>
+        >
+    with $FutureModifier<List<UsageBin>>, $StreamProvider<List<UsageBin>> {
+  UsageChartProvider._({
+    required UsageChartFamily super.from,
+    required (String?, UsageTile, String?, String) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'usageChartProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageChartHash();
+
+  @override
+  String toString() {
+    return r'usageChartProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageBin>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageBin>> create(Ref ref) {
+    final argument = this.argument as (String?, UsageTile, String?, String);
+    return usageChart(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageChartProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageChartHash() => r'c6854bd1f0236d4969a038c75b72bba72c3088c1';
+
+final class UsageChartFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<UsageBin>>,
+          (String?, UsageTile, String?, String)
+        > {
+  UsageChartFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'usageChartProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageChartProvider call(
+    String? source,
+    UsageTile tile,
+    String? app,
+    String search,
+  ) => UsageChartProvider._(argument: (source, tile, app, search), from: this);
+
+  @override
+  String toString() => r'usageChartProvider';
+}
+
+@ProviderFor(usageGroups)
+final usageGroupsProvider = UsageGroupsFamily._();
+
+final class UsageGroupsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageGroup>>,
+          List<UsageGroup>,
+          Stream<List<UsageGroup>>
+        >
+    with $FutureModifier<List<UsageGroup>>, $StreamProvider<List<UsageGroup>> {
+  UsageGroupsProvider._({
+    required UsageGroupsFamily super.from,
+    required (String?, UsageScope, bool, UsageSort, int) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'usageGroupsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageGroupsHash();
+
+  @override
+  String toString() {
+    return r'usageGroupsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageGroup>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageGroup>> create(Ref ref) {
+    final argument =
+        this.argument as (String?, UsageScope, bool, UsageSort, int);
+    return usageGroups(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      argument.$5,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageGroupsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageGroupsHash() => r'3e73373c92a3c029d4bab2d2aaacf8f03a117151';
+
+final class UsageGroupsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<UsageGroup>>,
+          (String?, UsageScope, bool, UsageSort, int)
+        > {
+  UsageGroupsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'usageGroupsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageGroupsProvider call(
+    String? source,
+    UsageScope scope,
+    bool byApp,
+    UsageSort sort,
+    int page,
+  ) => UsageGroupsProvider._(
+    argument: (source, scope, byApp, sort, page),
+    from: this,
+  );
+
+  @override
+  String toString() => r'usageGroupsProvider';
+}
+
+@ProviderFor(usageDomainConnections)
+final usageDomainConnectionsProvider = UsageDomainConnectionsFamily._();
+
+final class UsageDomainConnectionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageLine>>,
+          List<UsageLine>,
+          Stream<List<UsageLine>>
+        >
+    with $FutureModifier<List<UsageLine>>, $StreamProvider<List<UsageLine>> {
+  UsageDomainConnectionsProvider._({
+    required UsageDomainConnectionsFamily super.from,
+    required (String?, UsageScope, String, int) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'usageDomainConnectionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageDomainConnectionsHash();
+
+  @override
+  String toString() {
+    return r'usageDomainConnectionsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageLine>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageLine>> create(Ref ref) {
+    final argument = this.argument as (String?, UsageScope, String, int);
+    return usageDomainConnections(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageDomainConnectionsProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageDomainConnectionsHash() =>
+    r'4f79ac93b252d143a08fe6c41386b262ec29e289';
+
+final class UsageDomainConnectionsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<UsageLine>>,
+          (String?, UsageScope, String, int)
+        > {
+  UsageDomainConnectionsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'usageDomainConnectionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageDomainConnectionsProvider call(
+    String? source,
+    UsageScope scope,
+    String domain,
+    int page,
+  ) => UsageDomainConnectionsProvider._(
+    argument: (source, scope, domain, page),
+    from: this,
+  );
+
+  @override
+  String toString() => r'usageDomainConnectionsProvider';
+}
