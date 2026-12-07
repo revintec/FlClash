@@ -109,6 +109,20 @@ void main() {
           .chart((start: first + 1, step: 2), 'Example', 'mixed')
           .first;
       expect(groupedBins.first, (up: 20, down: 35));
+      final tile = (start: first + 1, step: 2);
+      expect(await db.chart(tile, null, '', count: 1).first, [
+        (up: 75, down: 167),
+      ]);
+      expect(
+        await db.chart(tile, null, '', domain: 'mixed.test', count: 1).first,
+        [(up: 21, down: 115)],
+      );
+      expect(
+        await db
+            .chart(tile, 'Example', '', domain: 'mixed.test', count: 1)
+            .first,
+        [(up: 20, down: 35)],
+      );
     },
   );
 

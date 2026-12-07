@@ -37,6 +37,7 @@ class UsageHistoryChart extends StatelessWidget {
     super.key,
     required this.source,
     required this.app,
+    this.domain,
     required this.search,
     required this.bounds,
     required this.window,
@@ -47,6 +48,7 @@ class UsageHistoryChart extends StatelessWidget {
 
   final String? source;
   final String? app;
+  final String? domain;
   final String search;
   final UsageRange bounds;
   final UsageRange window;
@@ -86,7 +88,7 @@ class _PlotState extends ConsumerState<_Plot> {
   late double _anchor;
   double? _downX;
   Timer? _wheelEnd;
-  UsageChartSamples? _loaded;
+  ({UsageChartSamples all, UsageChartSamples? focus})? _loaded;
   int _barStep = 1;
 
   UsageRange get _visible => _preview ?? chart.window;
@@ -221,39 +223,64 @@ class _PlotState extends ConsumerState<_Plot> {
       settled: _preview == null,
       selection: selected,
     );
-    final pages = <int, List<UsageBin>>{};
     final failed = <UsageChartProvider>[];
     var loading = false;
-    for (final tile in scale.tiles(view)) {
-      final provider = usageChartProvider(
-        chart.source,
-        tile,
-        chart.app,
-        chart.search,
-      );
-      final result = ref.watch(provider);
-      if (result.hasError) failed.add(provider);
-      if (result.value case final bins?) {
-        pages[tile.start] = bins;
-      } else {
-        loading = true;
+    UsageChartSamples readSeries(String? app, String? domain, String search) {
+      final pages = <int, List<UsageBin>>{};
+      for (final tile in scale.tiles(view)) {
+        final provider = usageChartProvider(
+          chart.source,
+          tile,
+          app,
+          search,
+          domain: domain,
+        );
+        final result = ref.watch(provider);
+        if (result.hasError) failed.add(provider);
+        if (result.value case final bins?) {
+          pages[tile.start] = bins;
+        } else {
+          loading = true;
+        }
       }
+      return UsageChartSamples(scale.sampleStep, pages);
     }
-    final current = UsageChartSamples(scale.sampleStep, pages);
+
+    final focusName =
+        chart.domain ??
+        chart.app ??
+        (chart.search.isEmpty ? null : chart.search);
+    final current = (
+      all: readSeries(null, null, ''),
+      focus: focusName == null
+          ? null
+          : readSeries(chart.app, chart.domain, chart.search),
+    );
     if (!loading && failed.isEmpty) _loaded = current;
     final samples = loading && failed.isEmpty ? _loaded ?? current : current;
     _barStep =
-        math.max(1, (scale.barStep / samples.step).round()) * samples.step;
+        math.max(1, (scale.barStep / samples.all.step).round()) *
+        samples.all.step;
     final totalsKnown =
         !loading &&
         failed.isEmpty &&
         range.start % scale.sampleStep == 0 &&
         range.end % scale.sampleStep == 0;
-    final (:bars, :peak, :up, :down) = samples.summarize(view, range, _barStep);
+    final all = samples.all.summarize(view, range, _barStep);
+    final focus = samples.focus?.summarize(view, range, _barStep);
+    final shown = focus ?? all;
+    final up = shown.up;
+    final down = shown.down;
+    final scheme = context.colorScheme;
     final download = context.colorScheme.primary;
     final upload = DashboardColors.of(context).series2;
+    final grayDown = Color.alphaBlend(
+      scheme.outline.withValues(alpha: 0.64),
+      context.surfaceLevel.colorOf(scheme),
+    );
+    final grayUp = scheme.outlineVariant;
     final labelStyle = AppTextStyle.footnote.of(context).toTabular;
-    Widget legend(String title, Color color, int bytes) => Row(
+    Widget legend(String title, Color color, [String? value]) => Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
@@ -261,15 +288,15 @@ class _PlotState extends ConsumerState<_Plot> {
         Flexible(
           child: Text.rich(
             TextSpan(
-              text: '$title ',
+              text: value == null ? title : '$title ',
               style: labelStyle,
               children: [
-                TextSpan(
-                  text: totalsKnown ? bytes.traffic.show : '–',
-                  style: AppTextStyle.emphasis,
-                ),
+                if (value != null)
+                  TextSpan(text: value, style: AppTextStyle.emphasis),
               ],
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -279,8 +306,8 @@ class _PlotState extends ConsumerState<_Plot> {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        legend(l.download, download, down),
-        legend(l.upload, upload, up),
+        legend(l.download, download, totalsKnown ? down.traffic.show : '–'),
+        legend(l.upload, upload, totalsKnown ? up.traffic.show : '–'),
       ],
     );
     final controls = TonalButtonGroup(
@@ -392,13 +419,16 @@ class _PlotState extends ConsumerState<_Plot> {
                     RepaintBoundary(
                       child: CustomPaint(
                         painter: _Bars(
-                          bars: bars,
+                          bars: all.bars,
+                          focus: focus?.bars,
                           step: _barStep,
                           view: view,
                           selected: selected,
-                          peak: peak,
+                          peak: all.peak,
                           down: download,
                           up: upload,
+                          grayDown: grayDown,
+                          grayUp: grayUp,
                           grid: context.colorScheme.outlineVariant,
                         ),
                       ),
@@ -416,7 +446,10 @@ class _PlotState extends ConsumerState<_Plot> {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(peak.traffic.show, style: labelStyle),
+                            child: Text(
+                              all.peak.traffic.show,
+                              style: labelStyle,
+                            ),
                           ),
                         ),
                       ),
@@ -433,7 +466,7 @@ class _PlotState extends ConsumerState<_Plot> {
                           child: Text(l.retry),
                         ),
                       )
-                    else if (loading && samples.pages.isEmpty)
+                    else if (loading && samples.all.pages.isEmpty)
                       const Center(child: ActivityIndicator()),
                   ],
                 ),
@@ -454,6 +487,21 @@ class _PlotState extends ConsumerState<_Plot> {
             ),
           ],
         ),
+        if (focusName != null)
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              legend(l.usageAllTraffic, grayDown),
+              legend(
+                focusName.isEmpty ? l.unknown : focusName,
+                download,
+                totalsKnown
+                    ? '· ${usageShare(up + down, all.up + all.down, l.localeName)}'
+                    : '· –',
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -462,21 +510,25 @@ class _PlotState extends ConsumerState<_Plot> {
 class _Bars extends CustomPainter {
   const _Bars({
     required this.bars,
+    required this.focus,
     required this.step,
     required this.view,
     required this.selected,
     required this.peak,
     required this.down,
     required this.up,
+    required this.grayDown,
+    required this.grayUp,
     required this.grid,
   });
 
   final Map<int, UsageBin> bars;
+  final Map<int, UsageBin>? focus;
   final int step;
   final UsageRange view;
   final UsageRange? selected;
   final int peak;
-  final Color down, up, grid;
+  final Color down, up, grid, grayDown, grayUp;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -494,19 +546,47 @@ class _Bars extends CustomPainter {
     }
     if (peak == 0) return;
     final unit = size.height / peak;
+    void stack(
+      double left,
+      double right,
+      UsageBin bin,
+      Color download,
+      Color upload,
+    ) {
+      final middle = size.height - bin.down * unit;
+      paint.color = download;
+      canvas.drawRect(Rect.fromLTRB(left, middle, right, size.height), paint);
+      paint.color = upload;
+      canvas.drawRect(
+        Rect.fromLTRB(left, middle - bin.up * unit, right, middle),
+        paint,
+      );
+    }
+
     for (final entry in bars.entries) {
       final left = math.max(0.0, x(entry.key) + usageBarGap / 2);
       final right = math.min(size.width, x(entry.key + step) - usageBarGap / 2);
       if (left >= right) continue;
       final b = entry.value;
-      final middle = size.height - b.down * unit;
-      paint.color = down;
-      canvas.drawRect(Rect.fromLTRB(left, middle, right, size.height), paint);
-      paint.color = up;
-      canvas.drawRect(
-        Rect.fromLTRB(left, middle - b.up * unit, right, middle),
-        paint,
+      stack(
+        left,
+        right,
+        b,
+        focus == null ? down : grayDown,
+        focus == null ? up : grayUp,
       );
+      if (focus?[entry.key] case final selectedBin?) {
+        stack(
+          left,
+          right,
+          (
+            up: math.min(selectedBin.up, b.up),
+            down: math.min(selectedBin.down, b.down),
+          ),
+          down,
+          up,
+        );
+      }
     }
   }
 
@@ -518,5 +598,8 @@ class _Bars extends CustomPainter {
       old.up != up ||
       old.down != down ||
       old.grid != grid ||
+      old.grayDown != grayDown ||
+      old.grayUp != grayUp ||
+      !mapEquals(old.focus, focus) ||
       !mapEquals(old.bars, bars);
 }

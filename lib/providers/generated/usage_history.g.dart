@@ -64,7 +64,7 @@ final class UsageOverviewProvider
   }
 }
 
-String _$usageOverviewHash() => r'd1c8c5747dc3d970794fac4f11939a1b840247d6';
+String _$usageOverviewHash() => r'a1f953334304853b398e3ffaa6d3b84c6f1136d2';
 
 final class UsageOverviewFamily extends $Family
     with $FunctionalFamilyOverride<Stream<UsageOverview>, String?> {
@@ -176,7 +176,8 @@ final class UsageChartProvider
     with $FutureModifier<List<UsageBin>>, $StreamProvider<List<UsageBin>> {
   UsageChartProvider._({
     required UsageChartFamily super.from,
-    required (String?, UsageTile, String?, String) super.argument,
+    required (String?, UsageTile, String?, String, {String? domain, int count})
+    super.argument,
   }) : super(
          retry: _noRetry,
          name: r'usageChartProvider',
@@ -203,8 +204,25 @@ final class UsageChartProvider
 
   @override
   Stream<List<UsageBin>> create(Ref ref) {
-    final argument = this.argument as (String?, UsageTile, String?, String);
-    return usageChart(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+    final argument =
+        this.argument
+            as (
+              String?,
+              UsageTile,
+              String?,
+              String, {
+              String? domain,
+              int count,
+            });
+    return usageChart(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      domain: argument.domain,
+      count: argument.count,
+    );
   }
 
   @override
@@ -218,13 +236,13 @@ final class UsageChartProvider
   }
 }
 
-String _$usageChartHash() => r'c6854bd1f0236d4969a038c75b72bba72c3088c1';
+String _$usageChartHash() => r'7bf62955c68c6f6ecffaf3995ad4294c5aedbd12';
 
 final class UsageChartFamily extends $Family
     with
         $FunctionalFamilyOverride<
           Stream<List<UsageBin>>,
-          (String?, UsageTile, String?, String)
+          (String?, UsageTile, String?, String, {String? domain, int count})
         > {
   UsageChartFamily._()
     : super(
@@ -239,8 +257,13 @@ final class UsageChartFamily extends $Family
     String? source,
     UsageTile tile,
     String? app,
-    String search,
-  ) => UsageChartProvider._(argument: (source, tile, app, search), from: this);
+    String search, {
+    String? domain,
+    int count = usageTileBinCount,
+  }) => UsageChartProvider._(
+    argument: (source, tile, app, search, domain: domain, count: count),
+    from: this,
+  );
 
   @override
   String toString() => r'usageChartProvider';

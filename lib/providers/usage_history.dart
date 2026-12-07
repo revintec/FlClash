@@ -41,9 +41,14 @@ Stream<T> _peerReport<T>(
 Stream<UsageOverview> usageOverview(Ref ref, String? source) => _report(
   ref,
   source,
-  local: (db) =>
-      db.bounds().map((bounds) => (bounds: bounds, legacyApps: null)),
-  request: {'report': 'bounds', ...usagePageFields(initialUsagePage)},
+  local: (db) => db.bounds().map(
+    (bounds) => (bounds: bounds, legacyApps: null, domainChart: true),
+  ),
+  request: {
+    'report': 'bounds',
+    'capabilities': true,
+    ...usagePageFields(initialUsagePage),
+  },
   decode: decodeUsageOverview,
 );
 
@@ -60,24 +65,31 @@ Stream<List<UsageBin>> usageChart(
   String? source,
   UsageTile tile,
   String? app,
-  String search,
-) => _report(
+  String search, {
+  String? domain,
+  int count = usageTileBinCount,
+}) => _report(
   ref,
   source,
-  local: (db) => db.chart(tile, app, search),
+  local: (db) => db.chart(tile, app, search, domain: domain, count: count),
   request: {
     'report': 'chart',
     'start': tile.start,
     'step': tile.step,
     'app': app,
     'search': search,
+    'domain': ?domain,
+    if (count != usageTileBinCount) 'count': count,
   },
   decode: (raw) {
     final bins = jsonDecode(raw) as List;
-    if (bins.length != usageTileBinCount) {
+    if (bins.length != count &&
+        !(count == 1 && bins.length == usageTileBinCount)) {
       throw const FormatException('Invalid usage chart');
     }
-    return [for (final b in bins) (up: b[0] as int, down: b[1] as int)];
+    return [
+      for (final b in bins.take(count)) (up: b[0] as int, down: b[1] as int),
+    ];
   },
 );
 

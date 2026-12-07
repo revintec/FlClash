@@ -90,6 +90,75 @@ void main() {
   }
 
   testWidgets(
+    'app and domain overlays keep the total scale, full bar width and range denominator',
+    (tester) async {
+      await tester.runAsync(
+        () => db.store([
+          _record('Notes', 'other.test', 1000, 1024, 4096),
+          _record('Browser', 'cdn.alpha.test', 1000, 320, 704),
+        ]),
+      );
+      await open(tester);
+      expect(find.text('19.9% · Connections: 2'), findsOneWidget);
+      List<Rect> firstBar() {
+        final paint = find.descendant(
+          of: find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                (w.properties.label ?? '').startsWith('Timeline:'),
+          ),
+          matching: find.byType(CustomPaint),
+        );
+        final canvas = TestRecordingCanvas();
+        tester
+            .widget<CustomPaint>(paint)
+            .painter!
+            .paint(canvas, tester.getSize(paint));
+        final rects = [
+          for (final call in canvas.invocations)
+            if (call.invocation.memberName == #drawRect)
+              call.invocation.positionalArguments.first as Rect,
+        ];
+        return rects.where((rect) => rect.left == rects.first.left).toList();
+      }
+
+      final base = firstBar();
+      expect(base, hasLength(2));
+      await tester.tap(find.text('Browser'));
+      await tester.pumpAndSettle();
+      expect(find.text('Browser · 19.9%'), findsOneWidget);
+      final layered = firstBar();
+      expect(layered.take(2), base);
+      expect(layered, hasLength(4));
+      for (final rect in layered.skip(2)) {
+        expect((rect.left, rect.right), (base.first.left, base.first.right));
+      }
+      expect(layered[2].height / base[0].height, closeTo(2752 / 6848, 0.001));
+      expect(layered[3].height / base[1].height, closeTo(576 / 1600, 0.001));
+      await tester.tapAt(plot(tester).centerLeft + const Offset(1, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('27.3% · Connections: 1'), findsOneWidget);
+      await tester.tap(find.text('alpha.test'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('alpha.test · 27.3%'), findsOneWidget);
+      expect(find.byType(SelectionCheck), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pumpAndSettle();
+      expect(find.text('alpha.test · 13.8%'), findsOneWidget);
+      final domain = firstBar();
+      expect(domain.take(2), base);
+      expect(domain[2].height / base[0].height, closeTo(2048 / 6848, 0.001));
+      await tester.tap(find.text('Browser'));
+      await tester.pumpAndSettle();
+      expect(find.text('All traffic'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(Duration.zero);
+    },
+  );
+
+  testWidgets(
     'domains sort across apps; drill-down preserves both directions and makes the domain copyable',
     (tester) async {
       String? copied;
@@ -396,6 +465,51 @@ void main() {
   );
 
   testWidgets(
+    'a chart-capable older peer supplies range shares without claiming a domain overlay',
+    (tester) async {
+      const channel = MethodChannel('flclash/instance-sync');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final query =
+            jsonDecode((call.arguments as Map)['query'] as String) as Map;
+        query.remove('capabilities');
+        query.remove('count');
+        expect(
+          query['report'] == 'chart' && query.containsKey('domain'),
+          isFalse,
+        );
+        return serveUsageQuery(db, jsonEncode(query));
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            instanceSyncProvider.overrideWith(_Paired.new),
+            usageDestinationsProvider.overrideWith((_) => [_peer.address]),
+            usageDatabaseProvider.overrideWithValue(db),
+          ],
+          child: const UsageHistoryView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await switchSource(tester, 'This device', _peer.address);
+      expect(find.text('21.8% · Connections: 1'), findsOneWidget);
+      await tester.tap(find.text('Domain'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('alpha.test'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('highlight this domain'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('All traffic'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(Duration.zero);
+    },
+  );
+
+  testWidgets(
     'a paired Mac can fail, retry and serve the same chart and app drill-down',
     (tester) async {
       const channel = MethodChannel('flclash/instance-sync');
@@ -421,7 +535,11 @@ void main() {
             instanceSyncProvider.overrideWith(_Paired.new),
             usageDestinationsProvider.overrideWith((_) => [_peer.address]),
             usageOverviewProvider(null).overrideWith(
-              (_) => Stream.value((bounds: null, legacyApps: null)),
+              (_) => Stream.value((
+                bounds: null,
+                legacyApps: null,
+                domainChart: true,
+              )),
             ),
           ],
           child: const UsageHistoryView(),
@@ -444,6 +562,20 @@ void main() {
         isTrue,
       );
       expect(find.text('zeta.test'), findsNothing);
+      await tester.tap(find.text('alpha.test'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('alpha.test · 21.8%'), findsOneWidget);
+      expect(
+        queries.any(
+          (q) =>
+              q['report'] == 'chart' &&
+              q['domain'] == 'alpha.test' &&
+              q['app'] == 'Browser',
+        ),
+        isTrue,
+      );
       final before = queries.where((q) => q['report'] == 'groups').length;
       final trackpad = await tester.createGesture(
         kind: PointerDeviceKind.trackpad,

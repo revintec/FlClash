@@ -90,6 +90,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageZoomOut => '缩小';
 
   @override
+  String get usageAllTraffic => '全部流量';
+
+  @override
+  String get usageDomainChartUpdate => '请更新配对 Mac 上的 FlClash，即可在图表中高亮显示此域名的流量。';
+
+  @override
   String get usageLegacyPeer =>
       '这台 Mac 可共享应用和连接记录。请在配对的 Mac 上更新 FlClash，即可查看图表并按域名汇总用量。';
 

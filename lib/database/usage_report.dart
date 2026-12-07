@@ -67,21 +67,25 @@ extension UsageReports on UsageDatabase {
         );
       }).distinct();
 
-  Stream<List<UsageBin>> chart(UsageTile tile, String? app, String search) {
-    final range = (
-      start: tile.start,
-      end: tile.start + usageTileBinCount * tile.step,
-    );
+  Stream<List<UsageBin>> chart(
+    UsageTile tile,
+    String? app,
+    String search, {
+    String? domain,
+    int count = usageTileBinCount,
+  }) {
+    final range = (start: tile.start, end: tile.start + count * tile.step);
     return _slices(
       '(s.bucket - ?) / ? AS bin, SUM(s.up) AS sent, SUM(s.down) AS received',
       (range: range, app: app, search: search),
+      domain: domain,
       prefix: [
         Variable.withInt(tile.start * usageSliceMs),
         Variable.withInt(tile.step * usageSliceMs),
       ],
       suffix: 'GROUP BY bin',
     ).watch().map((rows) {
-      final bins = List<UsageBin>.filled(usageTileBinCount, (up: 0, down: 0));
+      final bins = List<UsageBin>.filled(count, (up: 0, down: 0));
       for (final r in rows) {
         bins[r.read<int>('bin')] = (
           up: r.read<int>('sent'),

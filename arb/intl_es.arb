@@ -26,6 +26,8 @@
   "usageLastSeen": "Último registro",
   "usageZoomIn": "Acercar",
   "usageZoomOut": "Alejar",
+  "usageAllTraffic": "Todo el tráfico",
+  "usageDomainChartUpdate": "Actualiza FlClash en el Mac enlazado para resaltar este dominio en el gráfico.",
   "usageLegacyPeer": "Este Mac comparte la lista de aplicaciones y conexiones. Actualiza FlClash en el Mac enlazado para ver el gráfico y agrupar el tráfico por dominio.",
   "usageClearRange": "Borrar selección",
   "usageDurationDays": "{count, plural, =1{1 día} other{{count} días}}",

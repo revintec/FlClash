@@ -90,6 +90,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageZoomOut => '縮小';
 
   @override
+  String get usageAllTraffic => 'すべての通信';
+
+  @override
+  String get usageDomainChartUpdate =>
+      'このドメインの通信量をグラフで強調表示するには、ペアリングした Mac の FlClash を更新してください。';
+
+  @override
   String get usageLegacyPeer =>
       'この Mac はアプリと接続の履歴を共有しています。ペアリングした Mac の FlClash を更新すると、グラフとドメイン別の通信量を表示できます。';
 

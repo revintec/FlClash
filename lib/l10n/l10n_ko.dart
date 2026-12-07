@@ -90,6 +90,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageZoomOut => '축소';
 
   @override
+  String get usageAllTraffic => '전체 트래픽';
+
+  @override
+  String get usageDomainChartUpdate =>
+      '차트에서 이 도메인의 트래픽을 강조 표시하려면 페어링된 Mac의 FlClash를 업데이트하세요.';
+
+  @override
   String get usageLegacyPeer =>
       '이 Mac은 앱 및 연결 기록을 공유합니다. 차트와 도메인별 사용량을 보려면 페어링된 Mac에서 FlClash를 업데이트하세요.';
 

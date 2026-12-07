@@ -92,6 +92,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageZoomOut => 'Zoom out';
 
   @override
+  String get usageAllTraffic => 'All traffic';
+
+  @override
+  String get usageDomainChartUpdate =>
+      'Update FlClash on the paired Mac to highlight this domain on the chart.';
+
+  @override
   String get usageLegacyPeer =>
       'This Mac shares apps and connections. Update FlClash on the paired Mac to see the chart and group usage by domain.';
 

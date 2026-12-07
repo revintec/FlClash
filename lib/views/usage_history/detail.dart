@@ -17,10 +17,12 @@ class UsageDomainDetail extends StatelessWidget {
     required this.group,
     required this.scope,
     required this.source,
+    required this.domainChart,
   });
   final UsageGroup group;
   final UsageScope scope;
   final String? source;
+  final bool domainChart;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,11 @@ class UsageDomainDetail extends StatelessWidget {
               Text(
                 '${l.download}: ${group.down.traffic.show}   ·   ${l.upload}: ${group.up.traffic.show}',
               ),
+              if (!domainChart)
+                Text(
+                  l.usageDomainChartUpdate,
+                  style: AppTextStyle.footnote.of(context),
+                ),
               ListHeader(title: '${l.connections}: ${group.count}'),
             ],
           ),

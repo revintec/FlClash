@@ -14,27 +14,39 @@ class UsageRow extends StatelessWidget {
     required this.up,
     required this.down,
     required this.onTap,
+    this.selected = false,
   });
 
   final String name, subtitle;
   final int up, down;
   final VoidCallback onTap;
+  final bool selected;
 
   @override
-  Widget build(BuildContext context) => ListItem(
-    title: Text(
-      name.isEmpty ? context.appLocalizations.unknown : name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
-    subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-    trailing: Text(
+  Widget build(BuildContext context) {
+    final amounts = Text(
       '↑ ${up.traffic.show}\n↓ ${down.traffic.show}',
       maxLines: 2,
       textAlign: TextAlign.end,
-    ),
-    onTap: onTap,
-  );
+    );
+    final row = ListItem(
+      title: Text(
+        name.isEmpty ? context.appLocalizations.unknown : name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: selected
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [const SelectionCheck(), amounts],
+            )
+          : amounts,
+      onTap: onTap,
+    );
+    return selected ? Semantics(selected: true, child: row) : row;
+  }
 }
 
 class UsageStatus extends StatelessWidget {

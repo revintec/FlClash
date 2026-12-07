@@ -26,6 +26,8 @@
   "usageLastSeen": "Последняя запись",
   "usageZoomIn": "Приблизить",
   "usageZoomOut": "Отдалить",
+  "usageAllTraffic": "Весь трафик",
+  "usageDomainChartUpdate": "Обновите FlClash на сопряжённом Mac, чтобы выделить трафик этого домена на графике.",
   "usageLegacyPeer": "Этот Mac предоставляет список приложений и подключений. Обновите FlClash на сопряжённом Mac, чтобы увидеть график и сгруппировать трафик по доменам.",
   "usageClearRange": "Снять выделение",
   "usageDurationDays": "{count, plural, one{{count} день} few{{count} дня} many{{count} дней} other{{count} дней}}",

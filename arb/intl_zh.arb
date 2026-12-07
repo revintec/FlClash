@@ -26,6 +26,8 @@
   "usageLastSeen": "最后记录",
   "usageZoomIn": "放大",
   "usageZoomOut": "缩小",
+  "usageAllTraffic": "全部流量",
+  "usageDomainChartUpdate": "请更新配对 Mac 上的 FlClash，即可在图表中高亮显示此域名的流量。",
   "usageLegacyPeer": "这台 Mac 可共享应用和连接记录。请在配对的 Mac 上更新 FlClash，即可查看图表并按域名汇总用量。",
   "usageClearRange": "清除选择",
   "usageDurationDays": "{count} 天",

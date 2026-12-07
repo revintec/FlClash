@@ -14,6 +14,7 @@ import 'usage_history/chart.dart';
 import 'usage_history/detail.dart';
 import 'usage_history/legacy.dart';
 import 'usage_history/rows.dart';
+import 'usage_history/series.dart';
 
 class UsageHistoryView extends ConsumerStatefulWidget {
   const UsageHistoryView({super.key});
@@ -26,6 +27,7 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
   bool _byApp = true;
   String _search = '';
   String? _app;
+  String? _domain;
   String? _source;
   UsageRange? _window;
   UsageRange? _date;
@@ -36,6 +38,7 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
     _source = source;
     _byApp = true;
     _app = null;
+    _domain = null;
     _selection = null;
     _window = null;
     _date = null;
@@ -43,11 +46,13 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
 
   void _backToApps() => setState(() {
     _app = null;
+    _domain = null;
     _byApp = true;
   });
 
   void _openApp(String app) => setState(() {
     _app = app;
+    _domain = null;
     _byApp = false;
   });
 
@@ -160,7 +165,10 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
                       : [(true, l.app), (false, l.domain)],
                   value: _byApp,
                   size: TonalButtonSize.section,
-                  onChanged: (byApp) => setState(() => _byApp = byApp),
+                  onChanged: (byApp) => setState(() {
+                    _byApp = byApp;
+                    _domain = null;
+                  }),
                 ),
               ),
             ),
@@ -231,6 +239,22 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
     final scope = view == null
         ? null
         : (range: _selection ?? view, app: _app, search: _search);
+    final range = scope?.range;
+    final total = range == null
+        ? null
+        : ref.watch(
+            usageChartProvider(
+              source,
+              (start: range.start, step: range.length),
+              null,
+              '',
+              count: 1,
+            ).select((result) {
+              final bin = result.value?.firstOrNull;
+              return result.hasError || bin == null ? null : bin.up + bin.down;
+            }),
+          );
+    final domainChart = result.value?.domainChart ?? false;
     return PopScope(
       canPop: _app == null,
       onPopInvokedWithResult: (popped, _) {
@@ -240,7 +264,10 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
         title: l.usageHistory,
         backAction: _app == null ? null : _backToApps,
         searchState: AppBarSearchState(
-          onSearch: (value) => setState(() => _search = value.trim()),
+          onSearch: (value) => setState(() {
+            _search = value.trim();
+            _domain = null;
+          }),
         ),
         menuItems: [
           if (source != null)
@@ -287,9 +314,10 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
                 if (destinations.isNotEmpty) _sourcePicker(destinations),
                 if (ready)
                   UsageHistoryChart(
-                    key: ValueKey((_source, _app, _search)),
+                    key: ValueKey((_source, _app, _domain, _search)),
                     source: _source,
                     app: _app,
+                    domain: _domain,
                     search: _search,
                     bounds: extent,
                     window: view,
@@ -329,19 +357,30 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
                     remote: source != null,
                     rowBuilder: (context, row) => UsageRow(
                       name: row.name,
-                      subtitle: '${l.connections}: ${row.count}',
+                      subtitle: [
+                        if (total != null)
+                          usageShare(row.up + row.down, total, l.localeName),
+                        '${l.connections}: ${row.count}',
+                      ].join(' · '),
+                      selected: !_byApp && _domain == row.name,
                       up: row.up,
                       down: row.down,
                       onTap: _byApp
                           ? () => _openApp(row.name)
-                          : () => showNestedSheet<void>(
-                              context,
-                              builder: (_) => UsageDomainDetail(
-                                group: row,
-                                scope: scope,
-                                source: _source,
-                              ),
-                            ),
+                          : () {
+                              if (domainChart) {
+                                setState(() => _domain = row.name);
+                              }
+                              showNestedSheet<void>(
+                                context,
+                                builder: (_) => UsageDomainDetail(
+                                  group: row,
+                                  scope: scope,
+                                  source: _source,
+                                  domainChart: domainChart,
+                                ),
+                              );
+                            },
                     ),
                   )
                 : SliverFillRemaining(

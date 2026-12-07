@@ -92,6 +92,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageZoomOut => 'Отдалить';
 
   @override
+  String get usageAllTraffic => 'Весь трафик';
+
+  @override
+  String get usageDomainChartUpdate =>
+      'Обновите FlClash на сопряжённом Mac, чтобы выделить трафик этого домена на графике.';
+
+  @override
   String get usageLegacyPeer =>
       'Этот Mac предоставляет список приложений и подключений. Обновите FlClash на сопряжённом Mac, чтобы увидеть график и сгруппировать трафик по доменам.';
 

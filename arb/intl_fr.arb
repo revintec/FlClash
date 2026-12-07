@@ -26,6 +26,8 @@
   "usageLastSeen": "Dernier relevé",
   "usageZoomIn": "Zoom avant",
   "usageZoomOut": "Zoom arrière",
+  "usageAllTraffic": "Tout le trafic",
+  "usageDomainChartUpdate": "Mettez à jour FlClash sur le Mac jumelé pour mettre en évidence ce domaine dans le graphique.",
   "usageLegacyPeer": "Ce Mac partage la liste des apps et des connexions. Mettez à jour FlClash sur le Mac jumelé pour afficher le graphique et regrouper le trafic par domaine.",
   "usageClearRange": "Effacer la sélection",
   "usageDurationDays": "{count, plural, =1{1 jour} other{{count} jours}}",

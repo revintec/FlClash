@@ -270,6 +270,18 @@ abstract class AppLocalizations {
   /// **'Zoom out'**
   String get usageZoomOut;
 
+  /// No description provided for @usageAllTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'All traffic'**
+  String get usageAllTraffic;
+
+  /// No description provided for @usageDomainChartUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update FlClash on the paired Mac to highlight this domain on the chart.'**
+  String get usageDomainChartUpdate;
+
   /// No description provided for @usageLegacyPeer.
   ///
   /// In en, this message translates to:

@@ -1,9 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/database/usage_report.dart';
+import 'package:intl/intl.dart';
 
 const _targetBarWidth = 8.0;
 const usageBarGap = 2.0;
+
+final _percentFormats = <String, NumberFormat>{};
+
+String usageShare(int bytes, int total, String locale) {
+  final format = _percentFormats[locale] ??= NumberFormat.percentPattern(locale)
+    ..maximumFractionDigits = 1;
+  return format.format(total == 0 ? 0 : (bytes / total).clamp(0, 1));
+}
 
 class UsageChartScale {
   const UsageChartScale._(this.sampleStep, this.barStep);

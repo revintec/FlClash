@@ -1559,6 +1559,11 @@ valid first page of apps: an older receiver ignores the report name and returns 
 The reader then uses only the older paginated app and connection queries, with calendar dates interpreted on the
 receiver. Reading history neither applies a settings snapshot nor transfers the database, quota, or peer secrets.
 
+Usage shares use all counted bytes in the selected interval, or the visible window when none is selected. A single
+chart bin covers that range; a reader takes the first bin when an older peer returns a full tile. App and domain
+overlays use the same bins and scale as the total chart. Domain filtering is requested only when the bounds reply
+advertises it, since earlier chart-capable peers ignore a domain filter.
+
 Generated Drift output lives in `lib/database/generated/database.g.dart`. After schema changes, run code generation and add or update focused database tests under `test/database/` when converter or migration behavior changes.
 
 ### Unreadable Stored Data

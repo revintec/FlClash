@@ -85,16 +85,25 @@ String encodeUsagePage(List<UsageLine> rows) => jsonEncode([
     },
 ]);
 
-typedef UsageOverview = ({UsageRange? bounds, List<UsageLine>? legacyApps});
+typedef UsageOverview = ({
+  UsageRange? bounds,
+  List<UsageLine>? legacyApps,
+  bool domainChart,
+});
 
 UsageOverview decodeUsageOverview(String raw) => switch (jsonDecode(raw)) {
-  null => (bounds: null, legacyApps: null),
-  [final int start, final int end]
+  null => (bounds: null, legacyApps: null, domainChart: false),
+  [final int start, final int end, ...final flags]
       when start >= 0 && end > start && end <= 28800000000 =>
-    (bounds: (start: start, end: end), legacyApps: null),
+    (
+      bounds: (start: start, end: end),
+      legacyApps: null,
+      domainChart: flags.contains('domainChart'),
+    ),
   final List rows when rows.isEmpty || rows.first is Map => (
     bounds: null,
     legacyApps: _decodeRows(rows),
+    domainChart: false,
   ),
   _ => throw const FormatException('Invalid usage overview'),
 };
@@ -155,7 +164,15 @@ Future<String> serveUsageQuery(UsageDatabase db, String raw) async {
   }
   if (m['report'] == 'bounds') {
     final bounds = await db.bounds().first;
-    return jsonEncode(bounds == null ? null : [bounds.start, bounds.end]);
+    return jsonEncode(
+      bounds == null
+          ? null
+          : [
+              bounds.start,
+              bounds.end,
+              if (m['capabilities'] == true) 'domainChart',
+            ],
+    );
   }
   final app = m['app'];
   final search = m['search'];
@@ -171,11 +188,25 @@ Future<String> serveUsageQuery(UsageDatabase db, String raw) async {
   }
   if (m['report'] == 'chart') {
     final step = m['step'];
-    if (step is! int || step <= 0 || step > maxTick ~/ usageTileBars) {
+    final count = m['count'] ?? usageTileBinCount;
+    final domain = m['domain'];
+    if (count is! int ||
+        count <= 0 ||
+        count > usageTileBinCount ||
+        step is! int ||
+        step <= 0 ||
+        step > (count == 1 ? maxTick : maxTick ~/ usageTileBars) ||
+        (domain != null && (domain is! String || domain.length > 1024))) {
       throw const FormatException('Invalid usage chart');
     }
     final bins = await db
-        .chart((start: start, step: step), app as String?, search)
+        .chart(
+          (start: start, step: step),
+          app as String?,
+          search,
+          domain: domain as String?,
+          count: count,
+        )
         .first;
     return jsonEncode([
       for (final b in bins) [b.up, b.down],
