@@ -210,6 +210,7 @@ enum CoreEventType {
   routeChanged,
   dialerLoop,
   usageQuotaSaved,
+  usageHistorySaved,
 }
 
 enum FindProcessMode { always, strict }

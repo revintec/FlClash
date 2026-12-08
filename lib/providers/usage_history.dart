@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fl_clash/common/task_pool.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/database/usage_exchange.dart';
 import 'package:fl_clash/database/usage_report.dart';
@@ -10,6 +11,21 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'generated/usage_history.g.dart';
 
 Duration? _noRetry(int count, Object error) => null;
+
+@Riverpod(keepAlive: true)
+TaskPool usageReadPool(Ref ref, String source) => TaskPool(1);
+
+@Riverpod(retry: _noRetry)
+Future<SyncPeer> usageHistoryPeer(Ref ref, String source) async {
+  final peer = await ref.watch(
+    instanceSyncProvider.selectAsync(
+      (settings) =>
+          settings.peers.where((p) => p.address == source).firstOrNull,
+    ),
+  );
+  if (peer == null) throw StateError('Usage history peer is no longer paired');
+  return peer;
+}
 
 Stream<T> _report<T>(
   Ref ref,
@@ -28,12 +44,16 @@ Stream<T> _peerReport<T>(
   String request,
   T Function(String) decode,
 ) {
-  final settings = ref.watch(instanceSyncProvider.future);
+  final destination = ref.watch(usageHistoryPeerProvider(source).future);
+  final pool = ref.watch(usageReadPoolProvider(source));
   return (() async* {
-    final peers = (await settings).peers;
+    final peer = await destination;
     if (!ref.mounted) return;
-    final peer = peers.firstWhere((p) => p.address == source);
-    yield decode(await queryPeerUsage(peer, request));
+    final page = await pool.run(() async {
+      if (!ref.mounted) return null;
+      return queryPeerUsage(peer, request);
+    });
+    if (ref.mounted && page != null) yield decode(page);
   })();
 }
 

@@ -291,7 +291,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageClearRange.
   ///
   /// In en, this message translates to:
-  /// **'Clear selection'**
+  /// **'Clear Selection'**
   String get usageClearRange;
 
   /// No description provided for @usageDurationDays.

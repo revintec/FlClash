@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -144,7 +145,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('alpha.test · 27.3%'), findsOneWidget);
       expect(find.byType(SelectionCheck), findsOneWidget);
-      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.tap(find.text('Clear Selection'));
       await tester.pumpAndSettle();
       expect(find.text('alpha.test · 13.8%'), findsOneWidget);
       final domain = firstBar();
@@ -261,7 +262,7 @@ void main() {
       expect(find.text('zeta.test'), findsNothing);
       final first = chart().selection!;
       await tester.dragFrom(
-        rect.centerRight - Offset(rect.width * 0.01, 0),
+        plot(tester).centerRight - Offset(rect.width * 0.01, 0),
         Offset(-rect.width * 0.22, 0),
         kind: PointerDeviceKind.mouse,
       );
@@ -270,12 +271,22 @@ void main() {
       expect(chart().window, original);
       expect(find.text('zeta.test'), findsOneWidget);
       expect(find.text('alpha.test'), findsNothing);
-      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.tap(find.text('Clear Selection'));
       await tester.pumpAndSettle();
       expect(find.text('zeta.test'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Zoom in'));
-      await tester.pumpAndSettle();
+      Future<void> zoomByWheel(double delta) async {
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            position: plot(tester).center,
+            scrollDelta: Offset(0, delta),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pumpAndSettle();
+      }
+
+      await zoomByWheel(-167);
       final zoom = chart().window;
       expect(zoom.length, lessThan(original.length));
       expect(find.text('zeta.test'), findsNothing);
@@ -313,17 +324,16 @@ void main() {
       expect(chart().selection, isNull);
       tester.binding.handlePointerEvent(
         PointerScrollEvent(
-          position: center,
+          position: plot(tester).center,
           scrollDelta: Offset(rect.width, 0),
         ),
       );
       await tester.pump(const Duration(milliseconds: 10));
-      await tester.tapAt(rect.centerRight - const Offset(1, 0));
+      await tester.tapAt(plot(tester).centerRight - const Offset(1, 0));
       await tester.pumpAndSettle();
       expect(chart().window.end, original.end);
       expect(chart().selection, (start: original.end - 1, end: original.end));
-      await tester.tap(find.byTooltip('Zoom out'));
-      await tester.pumpAndSettle();
+      await zoomByWheel(167);
       expect(chart().window, original);
       final marker = find.descendant(
         of: find.byType(IgnorePointer),
@@ -410,12 +420,12 @@ void main() {
         final download = tester.getCenter(find.text('Download 313B'));
         final upload = tester.getCenter(find.text('Upload 313B'));
         expect(download.dy, closeTo(upload.dy, 1));
+        expect(
+          tester.getCenter(find.text('Clear Selection')).dy,
+          closeTo(download.dy, 1),
+        );
         if (size.width > 1000) {
           expect(tester.getCenter(readout).dy, closeTo(download.dy, 1));
-          expect(
-            tester.getCenter(find.byTooltip('Zoom in')).dy,
-            closeTo(download.dy, 1),
-          );
         }
         return bars.length;
       }
@@ -457,7 +467,7 @@ void main() {
       );
       scrollable.position.jumpTo(250);
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Zoom in').hitTestable(), findsNothing);
+      expect(find.textContaining('Download ').hitTestable(), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(Duration.zero);
@@ -508,6 +518,119 @@ void main() {
       await tester.pump(Duration.zero);
     },
   );
+
+  testWidgets('remote history ignores warning edits and serializes refreshes', (
+    tester,
+  ) async {
+    const channel = MethodChannel('flclash/instance-sync');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final reports = <String>[];
+    final sync = _Paired();
+    var secret = _peer.secret;
+    var active = 0;
+    var peak = 0;
+    Completer<void>? hold;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'save') return null;
+      active++;
+      if (active > peak) peak = active;
+      try {
+        final args = call.arguments as Map;
+        expect(args['secret'], secret);
+        final raw = args['query'] as String;
+        reports.add((jsonDecode(raw) as Map)['report'] as String);
+        if (hold case final gate?) await gate.future;
+        return await serveUsageQuery(db, raw);
+      } finally {
+        active--;
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      TestApp(
+        locale: const Locale('en'),
+        overrides: [
+          usageDatabaseProvider.overrideWithValue(db),
+          instanceSyncProvider.overrideWith(() => sync),
+          usageDestinationsProvider.overrideWith((_) => [_peer.address]),
+        ],
+        child: const UsageHistoryView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final refresh = find.widgetWithText(TonalButton, 'Refresh');
+    final clear = find.widgetWithText(TonalButton, 'Clear Selection');
+    expect(refresh, findsNothing);
+    expect(clear, findsNothing);
+    expect(find.byTooltip('Zoom in'), findsNothing);
+    expect(find.byTooltip('Zoom out'), findsNothing);
+    await switchSource(tester, 'This device', _peer.address);
+    expect(refresh, findsOneWidget);
+    expect(clear, findsNothing);
+    await tester.tapAt(plot(tester).centerLeft + const Offset(1, 0));
+    await tester.pumpAndSettle();
+    final download = tester.getRect(find.textContaining('Download ').first);
+    final clearRect = tester.getRect(clear);
+    final refreshRect = tester.getRect(refresh);
+    expect(clearRect.center.dy, closeTo(download.center.dy, 1));
+    expect(refreshRect.center.dy, closeTo(download.center.dy, 1));
+    expect(refreshRect.height, clearRect.height);
+    expect(refreshRect.height, greaterThan(download.height));
+    expect(clearRect.right, lessThan(refreshRect.left));
+    expect(refreshRect.right, closeTo(plot(tester).right, 1));
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(clear, findsNothing);
+    await tester.runAsync(
+      () => db.store([_record('New app', 'new.test', 1010, 2, 8)]),
+    );
+    reports.clear();
+    await sync.save(
+      const SyncSettings(peers: [_peer]).withWarning(_peer, 1024),
+    );
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 2));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+    expect(find.text('New app'), findsNothing);
+    hold = Completer<void>();
+    await tester.tap(refresh);
+    await tester.pump();
+    await tester.pump();
+    expect(active, 1);
+    await tester.pump(const Duration(minutes: 1));
+    expect(reports, hasLength(1));
+    hold.complete();
+    hold = null;
+    await tester.pumpAndSettle();
+    expect(reports.where((report) => report == 'bounds'), hasLength(1));
+    expect(reports.toSet(), {'bounds', 'chart', 'groups'});
+    expect(find.text('New app'), findsOneWidget);
+    expect(peak, 1);
+    reports.clear();
+    secret = 'replacement-test-secret';
+    await sync.save(
+      SyncSettings(peers: [(address: _peer.address, secret: secret)]),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(reports.toSet(), {'bounds', 'chart', 'groups'});
+    await switchSource(tester, _peer.address, 'This device');
+    reports.clear();
+    await tester.pump(const Duration(minutes: 2));
+    expect(reports, isEmpty);
+    expect(refresh, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
+  });
 
   testWidgets(
     'a paired Mac can fail, retry and serve the same chart and app drill-down',
@@ -761,6 +884,12 @@ void main() {
       expect(queries, [initialUsagePage]);
       expect(find.text('No data'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
+      queries.clear();
+      empty = false;
+      await tester.tap(find.widgetWithText(TonalButton, 'Refresh'));
+      await tester.pumpAndSettle();
+      expect(queries, [initialUsagePage]);
+      expect(find.text('Browser'), findsOneWidget);
       await tester.tap(find.text('All dates'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), '2025-06-21');

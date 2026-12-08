@@ -132,6 +132,7 @@ func (j *usageJournal) flush(last bool) {
 	j.mu.Unlock()
 	at := time.Now().UnixMilli()
 	records := make([]usageRecord, 0, usageBatchSize)
+	saved := false
 	commit := func() bool {
 		if len(records) == 0 {
 			return true
@@ -140,6 +141,7 @@ func (j *usageJournal) flush(last bool) {
 			logError("save usage history: %v", err)
 			return false
 		}
+		saved = true
 		j.mu.Lock()
 		for _, r := range records {
 			e := j.entries[r.ID]
@@ -171,6 +173,9 @@ func (j *usageJournal) flush(last bool) {
 	}
 	if len(records) < usageBatchSize {
 		commit()
+	}
+	if saved {
+		sendMessage(UsageHistorySavedMessage, nil)
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()

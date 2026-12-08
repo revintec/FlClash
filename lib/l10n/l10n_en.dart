@@ -103,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Mac shares apps and connections. Update FlClash on the paired Mac to see the chart and group usage by domain.';
 
   @override
-  String get usageClearRange => 'Clear selection';
+  String get usageClearRange => 'Clear Selection';
 
   @override
   String usageDurationDays(int count) {

@@ -5,7 +5,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage_report.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/usage_history.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
@@ -32,6 +31,19 @@ String usageRangeLabel(BuildContext context, UsageRange range) {
   return '${_stamp(range.start)} – ${_stamp(range.end)} · ${l.duration}: $elapsed';
 }
 
+class UsageRefreshButton extends StatelessWidget {
+  const UsageRefreshButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TonalButton(
+    size: TonalButtonSize.compact,
+    label: context.appLocalizations.usageRefresh,
+    onPressed: onPressed,
+  );
+}
+
 class UsageHistoryChart extends StatelessWidget {
   const UsageHistoryChart({
     super.key,
@@ -44,6 +56,7 @@ class UsageHistoryChart extends StatelessWidget {
     required this.selection,
     required this.onWindow,
     required this.onSelect,
+    this.onRefresh,
   });
 
   final String? source;
@@ -55,6 +68,7 @@ class UsageHistoryChart extends StatelessWidget {
   final UsageRange? selection;
   final ValueChanged<UsageRange> onWindow;
   final ValueChanged<UsageRange?> onSelect;
+  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -134,16 +148,6 @@ class _PlotState extends ConsumerState<_Plot> {
     );
   }
 
-  void _zoom(double factor) {
-    final base = _visible;
-    final next = _transform(base, factor, 0.5, 0.5);
-    _wheelEnd?.cancel();
-    _wheelEnd = null;
-    _wheelLeft = null;
-    setState(() => _preview = null);
-    chart.onWindow(_fit(next));
-  }
-
   UsageRange _interval(double a, double b) {
     final view = _visible;
     final step = _barStep;
@@ -200,14 +204,6 @@ class _PlotState extends ConsumerState<_Plot> {
     if (_wheelEnd != null) _finishWheel();
     _downX = x;
   }
-
-  Widget _control(String label, Glyph glyph, VoidCallback? action) =>
-      IconButton(
-        key: ValueKey((glyph, action != null)),
-        tooltip: label,
-        onPressed: action,
-        icon: GlyphIcon(glyph),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -301,35 +297,33 @@ class _PlotState extends ConsumerState<_Plot> {
         ),
       ],
     );
-    final totals = Wrap(
+    final totals = Row(
+      mainAxisSize: MainAxisSize.min,
       spacing: 16,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        legend(l.download, download, totalsKnown ? down.traffic.show : '–'),
-        legend(l.upload, upload, totalsKnown ? up.traffic.show : '–'),
-      ],
-    );
-    final controls = TonalButtonGroup(
-      size: isDesktopPlatform ? TonalButtonSize.section : TonalButtonSize.bar,
-      children: [
-        _control(
-          l.usageZoomOut,
-          AppGlyphs.remove,
-          view.length >= chart.bounds.length ? null : () => _zoom(0.5),
+        Flexible(
+          child: legend(
+            l.download,
+            download,
+            totalsKnown ? down.traffic.show : '–',
+          ),
         ),
-        _control(
-          l.usageZoomIn,
-          AppGlyphs.add,
-          view.length == 1 ? null : () => _zoom(2),
-        ),
-        _control(
-          l.usageClearRange,
-          AppGlyphs.close,
-          selected == null ? null : () => chart.onSelect(null),
+        Flexible(
+          child: legend(l.upload, upload, totalsKnown ? up.traffic.show : '–'),
         ),
       ],
     );
+    final wide = width >= MediaQuery.textScalerOf(context).scale(1024);
+    final actions = [
+      if (selected != null)
+        TonalButton(
+          size: TonalButtonSize.compact,
+          label: l.usageClearRange,
+          onPressed: () => chart.onSelect(null),
+        ),
+      if (chart.onRefresh case final refresh?)
+        UsageRefreshButton(onPressed: refresh),
+    ];
     final readout = selected == null
         ? null
         : Text(
@@ -341,25 +335,27 @@ class _PlotState extends ConsumerState<_Plot> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        if (width >= MediaQuery.textScalerOf(context).scale(680))
-          Row(
-            spacing: 8,
-            children: [
+        Row(
+          spacing: 8,
+          children: [
+            if (wide && readout != null) ...[
               totals,
-              Expanded(child: readout ?? const SizedBox.shrink()),
-              controls,
-            ],
-          )
-        else ...[
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [totals, controls],
-          ),
-          ?readout,
-        ],
+              Expanded(child: readout),
+            ] else
+              Expanded(child: totals),
+            if (actions.isNotEmpty)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width * 2 / 3),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: actions,
+                ),
+              ),
+          ],
+        ),
+        if (!wide) ?readout,
         Listener(
           onPointerSignal: (e) => _pointerSignal(e, width),
           onPointerDown: (e) => _pointerStart(e.localPosition.dx),

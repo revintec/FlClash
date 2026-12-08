@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
@@ -30,6 +32,8 @@ import '../helpers/test_app.dart';
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 class _MockUsageImporter extends Mock implements UsageImporter {}
+
+class _MockUsageDatabase extends Mock implements UsageDatabase {}
 
 const _nullProfileSetupState = SetupState(
   profileId: null,
@@ -533,11 +537,12 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a core save requests a quota refresh before the next poll', (
+  testWidgets('core saves refresh quota and history before the next poll', (
     tester,
   ) async {
     final importer = _MockUsageImporter();
     when(importer.refreshQuota).thenAnswer((_) async {});
+    when(importer.refreshHistory).thenAnswer((_) async {});
     await _pumpCoreManager(
       tester,
       _coreInterface(),
@@ -549,6 +554,13 @@ void main() {
     );
     await tester.pump();
     verify(importer.refreshQuota).called(1);
+    verifyNever(importer.refreshHistory);
+    coreEventManager.sendEvent(
+      coreEventsFromData({'type': 'usageHistorySaved'}).single,
+    );
+    await tester.pump();
+    verify(importer.refreshHistory).called(1);
+    verifyNever(importer.refreshQuota);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -568,6 +580,48 @@ void main() {
     await importer.refreshQuota();
     expect(await importer.meter.first, (used: 0, limit: 100));
   });
+
+  test(
+    'a save during a history import is picked up before the next poll',
+    () async {
+      final db = _MockUsageDatabase();
+      final importer = UsageImporter(
+        db,
+        () => throw UnimplementedError(),
+        () => false,
+      );
+      addTearDown(importer.dispose);
+      final inbox = Directory('${profileSwitchTempDir.path}/usage-inbox');
+      final first = await File('${inbox.path}/1.json').create(recursive: true);
+      final second = File('${inbox.path}/2.json');
+      final started = Completer<void>();
+      final resume = Completer<void>();
+      final imports = <List<String>>[];
+      when(() => db.importFiles(any())).thenAnswer((call) async {
+        final paths = call.positionalArguments.single as List<String>;
+        imports.add(paths);
+        if (!started.isCompleted) {
+          started.complete();
+          await resume.future;
+        }
+        for (final path in paths) {
+          await File(path).delete();
+        }
+        return paths.length;
+      });
+
+      final pending = importer.refreshHistory();
+      await started.future;
+      await second.create();
+      final saved = importer.refreshHistory();
+      resume.complete();
+      await Future.wait([pending, saved]);
+      expect(imports, [
+        [first.path],
+        [second.path],
+      ]);
+    },
+  );
 
   testWidgets('geo events are forwarded to the geo resource action', (
     tester,

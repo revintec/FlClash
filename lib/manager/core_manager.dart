@@ -97,6 +97,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         unawaited(_usageImporter.refreshQuota());
+        unawaited(_usageImporter.refreshHistory());
         _syncLogStream();
       }
       if (prev == CoreStatus.connected && next != CoreStatus.connected) {
@@ -150,6 +151,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onUsageQuotaSaved() {
     unawaited(_usageImporter.refreshQuota());
+  }
+
+  @override
+  void onUsageHistorySaved() {
+    unawaited(_usageImporter.refreshHistory());
   }
 
   @override

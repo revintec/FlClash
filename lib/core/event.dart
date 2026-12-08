@@ -50,6 +50,8 @@ abstract mixin class CoreEventListener {
   void onDialerLoop(String proxyName) {}
 
   void onUsageQuotaSaved() {}
+
+  void onUsageHistorySaved() {}
 }
 
 class CoreEventManager {
@@ -111,6 +113,9 @@ class CoreEventManager {
               break;
             case CoreEventType.usageQuotaSaved:
               listener.onUsageQuotaSaved();
+              break;
+            case CoreEventType.usageHistorySaved:
+              listener.onUsageHistorySaved();
               break;
             case CoreEventType.dialerLoop:
               listener.onDialerLoop(event.data as String);

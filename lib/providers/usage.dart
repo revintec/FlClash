@@ -41,10 +41,11 @@ class UsageImporter {
   final CoreController Function() _core;
   final bool Function() _connected;
   final _quotaTasks = SerialTaskScheduler();
+  final _historyTasks = SerialTaskScheduler();
   final _updates = StreamController<({int used, int limit})>.broadcast();
   ({int used, int limit})? _latest;
   Timer? _timer;
-  Future<void>? _pending;
+  Future<void>? _queuedDrain;
   bool _running = false;
   int _generation = 0;
 
@@ -79,7 +80,7 @@ class UsageImporter {
     final core = _core();
     var result = await core.usageQuota(limit: limit, reset: reset);
     if (result['pending'] == true) {
-      await drain();
+      await _drain();
       final old = await database.meter().first;
       result = await core.usageQuota(
         limit: limit,
@@ -129,22 +130,27 @@ class UsageImporter {
   }
 
   Future<void> _tick(int generation) async {
-    try {
-      await refreshQuota();
-      await drain();
-    } catch (error) {
-      commonPrint.log('usage history: ${compactError(error)}');
-    } finally {
-      if (_running && generation == _generation) {
-        _timer = Timer(const Duration(seconds: 5), () => _tick(generation));
-      }
+    await refreshQuota();
+    await refreshHistory();
+    if (_running && generation == _generation) {
+      _timer = Timer(const Duration(seconds: 5), () => _tick(generation));
     }
   }
 
-  Future<void> drain() =>
-      _pending ??= _drain().whenComplete(() => _pending = null);
+  Future<void> refreshHistory() async {
+    try {
+      await _drain();
+    } catch (error) {
+      commonPrint.log('usage history: ${compactError(error)}');
+    }
+  }
 
-  Future<void> _drain() async {
+  Future<void> _drain() => _queuedDrain ??= _historyTasks.run(() {
+    _queuedDrain = null;
+    return _importFiles();
+  });
+
+  Future<void> _importFiles() async {
     final inbox = Directory(p.join(await appPath.homeDirPath, 'usage-inbox'));
     if (!await inbox.exists()) return;
     final files = await inbox

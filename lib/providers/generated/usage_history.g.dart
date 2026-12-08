@@ -9,6 +9,153 @@ part of '../usage_history.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(usageReadPool)
+final usageReadPoolProvider = UsageReadPoolFamily._();
+
+final class UsageReadPoolProvider
+    extends $FunctionalProvider<TaskPool, TaskPool, TaskPool>
+    with $Provider<TaskPool> {
+  UsageReadPoolProvider._({
+    required UsageReadPoolFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'usageReadPoolProvider',
+         isAutoDispose: false,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageReadPoolHash();
+
+  @override
+  String toString() {
+    return r'usageReadPoolProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<TaskPool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TaskPool create(Ref ref) {
+    final argument = this.argument as String;
+    return usageReadPool(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TaskPool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TaskPool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageReadPoolProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageReadPoolHash() => r'0d0745056f2afb865e635eda9b4121d52d3c5c1c';
+
+final class UsageReadPoolFamily extends $Family
+    with $FunctionalFamilyOverride<TaskPool, String> {
+  UsageReadPoolFamily._()
+    : super(
+        retry: null,
+        name: r'usageReadPoolProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: false,
+      );
+
+  UsageReadPoolProvider call(String source) =>
+      UsageReadPoolProvider._(argument: source, from: this);
+
+  @override
+  String toString() => r'usageReadPoolProvider';
+}
+
+@ProviderFor(usageHistoryPeer)
+final usageHistoryPeerProvider = UsageHistoryPeerFamily._();
+
+final class UsageHistoryPeerProvider
+    extends
+        $FunctionalProvider<AsyncValue<SyncPeer>, SyncPeer, FutureOr<SyncPeer>>
+    with $FutureModifier<SyncPeer>, $FutureProvider<SyncPeer> {
+  UsageHistoryPeerProvider._({
+    required UsageHistoryPeerFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'usageHistoryPeerProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageHistoryPeerHash();
+
+  @override
+  String toString() {
+    return r'usageHistoryPeerProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<SyncPeer> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SyncPeer> create(Ref ref) {
+    final argument = this.argument as String;
+    return usageHistoryPeer(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageHistoryPeerProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageHistoryPeerHash() => r'd4f5e17988fd3d220a5d85792f348d9a59b62347';
+
+final class UsageHistoryPeerFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<SyncPeer>, String> {
+  UsageHistoryPeerFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'usageHistoryPeerProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageHistoryPeerProvider call(String source) =>
+      UsageHistoryPeerProvider._(argument: source, from: this);
+
+  @override
+  String toString() => r'usageHistoryPeerProvider';
+}
+
 @ProviderFor(usageOverview)
 final usageOverviewProvider = UsageOverviewFamily._();
 

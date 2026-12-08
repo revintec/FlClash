@@ -34,15 +34,17 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
   UsageRange? _selection;
   UsageSort _sort = UsageSort.total;
 
-  void _selectSource(String? source) => setState(() {
-    _source = source;
-    _byApp = true;
-    _app = null;
-    _domain = null;
-    _selection = null;
-    _window = null;
-    _date = null;
-  });
+  void _selectSource(String? source) {
+    setState(() {
+      _source = source;
+      _byApp = true;
+      _app = null;
+      _domain = null;
+      _selection = null;
+      _window = null;
+      _date = null;
+    });
+  }
 
   void _backToApps() => setState(() {
     _app = null;
@@ -217,6 +219,9 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
       if (_source != null && !next.contains(_source)) _selectSource(null);
     });
     final source = _source;
+    final refresh = source == null
+        ? null
+        : () => ref.invalidate(usageHistoryPeerProvider(source));
     final overviewProvider = usageOverviewProvider(source);
     final result = ref.watch(overviewProvider);
     final bounds = result.value?.bounds;
@@ -270,19 +275,6 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
           }),
         ),
         menuItems: [
-          if (source != null)
-            PopupMenuItem(
-              label: l.usageRefresh,
-              onPressed: () {
-                ref.invalidate(overviewProvider);
-                if (legacy) {
-                  ref.invalidate(legacyUsagePageProvider);
-                } else {
-                  ref.invalidate(usageChartProvider);
-                  ref.invalidate(usageGroupsProvider);
-                }
-              },
-            ),
           PopupMenuItem(
             label: l.usageSelectDate,
             onPressed: () => _chooseDate(legacy ? _date : view),
@@ -311,7 +303,14 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
             final header = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (destinations.isNotEmpty) _sourcePicker(destinations),
+                if (destinations.isNotEmpty)
+                  Row(
+                    children: [
+                      Expanded(child: _sourcePicker(destinations)),
+                      if (!ready && refresh != null)
+                        UsageRefreshButton(onPressed: refresh),
+                    ],
+                  ),
                 if (ready)
                   UsageHistoryChart(
                     key: ValueKey((_source, _app, _domain, _search)),
@@ -322,6 +321,7 @@ class _UsageHistoryViewState extends ConsumerState<UsageHistoryView> {
                     bounds: extent,
                     window: view,
                     selection: _selection,
+                    onRefresh: refresh,
                     onWindow: (next) => setState(() {
                       _window = next;
                       _selection = null;

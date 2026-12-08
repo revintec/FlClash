@@ -98,10 +98,11 @@ const (
 	LoadedMessage    MessageType = "loaded"
 	GeoUpdateMessage MessageType = "geoUpdate"
 	// Named after the Dart enum value, which is how CoreEvent.fromJson decodes it.
-	RouteChangedMessage    MessageType = "routeChanged"
-	DialerLoopMessage      MessageType = "dialerLoop"
-	RequestTrafficMessage  MessageType = "requestTraffic"
-	UsageQuotaSavedMessage MessageType = "usageQuotaSaved"
+	RouteChangedMessage      MessageType = "routeChanged"
+	DialerLoopMessage        MessageType = "dialerLoop"
+	RequestTrafficMessage    MessageType = "requestTraffic"
+	UsageQuotaSavedMessage   MessageType = "usageQuotaSaved"
+	UsageHistorySavedMessage MessageType = "usageHistorySaved"
 )
 
 type Message struct {

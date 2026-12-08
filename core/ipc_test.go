@@ -10,6 +10,8 @@ import (
 	"io"
 	"net"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -389,6 +391,35 @@ func TestQuotaCheckpointNotifiesHostAfterSave(t *testing.T) {
 				return
 			}
 		}
+	}
+}
+
+func TestHistoryFlushNotifiesOnceForMultipleBatchesWithoutQuotaTraffic(t *testing.T) {
+	j := &usageJournal{home: t.TempDir(), entries: make(map[string]*usageEntry)}
+	for i := range usageBatchSize + 1 {
+		id := strconv.Itoa(i)
+		j.entries[id] = &usageEntry{record: usageRecord{ID: id, Down: 8, Closed: true}}
+	}
+	frames := captureFrames(t, func() {
+		j.flush(true)
+		j.flush(true)
+		settleMessageBatcher()
+	})
+	var notifications int
+	for _, frame := range frames {
+		var call messageBatchCall
+		if err := json.Unmarshal(frame, &call); err != nil {
+			t.Fatal(err)
+		}
+		for _, event := range call.Arguments {
+			if event.Type == UsageHistorySavedMessage {
+				notifications++
+			}
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(j.home, "usage-inbox", "*.json"))
+	if err != nil || len(files) != 2 || notifications != 1 {
+		t.Fatalf("history batches=%d, notifications=%d, err=%v", len(files), notifications, err)
 	}
 }
 

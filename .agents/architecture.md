@@ -1542,9 +1542,11 @@ so renaming, syncing or deleting a set leaves every group as it was.
 
 Connection history has its own local Drift database, `usage.sqlite`, outside profile backups. The Core journals
 cumulative connection counters to `usage-inbox/` even without a Flutter listener. The host commits each batch before
-removing it; replay advances each connection only by new bytes. Five-minute usage slices preserve when long-running
-connections moved data. An unnamed Inner tracker is mihomo's own DNS or nested proxy transport: retain it in the
-connection list, but exclude it from app totals and the meter so chained proxies do not count a transfer twice.
+removing it; replay advances each connection only by new bytes. A journal flush that writes any batches sends one
+`usageHistorySaved` event. Flutter imports on that event, on reconnect, and at its five-second fallback check.
+Five-minute usage slices preserve when long-running connections moved data. An unnamed Inner tracker is mihomo's own
+DNS or nested proxy transport: retain it in the connection list, but exclude it from app totals and the meter so
+chained proxies do not count a transfer twice.
 The Core owns the dashboard quota in `usage-quota.json`, outside profile and session state. Its proxy byte hook
 counts uploads and downloads. At a positive limit it closes active trackers and denies TCP and UDP without stopping
 listeners or the controller. Resetting, raising the limit above usage, or removing it admits new connections again.
@@ -1558,6 +1560,9 @@ local reports for time bounds, chart bins, groups, and paginated connections. Th
 valid first page of apps: an older receiver ignores the report name and returns that page instead of chart bounds.
 The reader then uses only the older paginated app and connection queries, with calendar dates interpreted on the
 receiver. Reading history neither applies a settings snapshot nor transfers the database, quota, or peer secrets.
+Selecting a peer loads its history once. Refresh reloads the reports in use; the page does not poll remote history.
+Reports watch the selected peer's address and secret, so saving a warning threshold does not query the peer.
+All history reads for a peer share one queue, including retries and drill-downs.
 
 Usage shares use all counted bytes in the selected interval, or the visible window when none is selected. A single
 chart bin covers that range; a reader takes the first bin when an older peer returns a full tile. App and domain
