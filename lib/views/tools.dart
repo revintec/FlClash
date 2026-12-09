@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -9,6 +11,7 @@ import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/hotkey.dart';
+import 'package:fl_clash/views/macos_app_menu.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +30,21 @@ class ToolsView extends ConsumerStatefulWidget {
 
 class _ToolViewState extends ConsumerState<ToolsView> {
   late final ScrollController _controller;
+  final _aboutKey = GlobalKey();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final request = MacosAppMenu.aboutRequestOf(context);
+    if (request == null || !request.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !request.value) return;
+      request.value = false;
+      if (_aboutKey.currentContext == null) {
+        unawaited(BaseNavigator.push<void>(context, AboutView(key: _aboutKey)));
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -55,7 +73,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _DisclaimerItem(),
         if (enableDeveloperMode) const _DeveloperItem(),
-        const _InfoItem(),
+        _InfoItem(aboutKey: _aboutKey),
       ],
     );
   }
@@ -238,14 +256,16 @@ class _DisclaimerItem extends StatelessWidget {
 }
 
 class _InfoItem extends StatelessWidget {
-  const _InfoItem();
+  const _InfoItem({required this.aboutKey});
+
+  final Key aboutKey;
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.info),
       title: Text(context.appLocalizations.about),
-      widget: const AboutView(),
+      widget: AboutView(key: aboutKey),
     );
   }
 }

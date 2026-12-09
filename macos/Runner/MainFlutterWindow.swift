@@ -2,8 +2,13 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+    private var appMenu: FlutterMethodChannel?
     private var instanceSync: InstanceSyncChannel?
     private var hiddenAtLaunch = false
+
+    @IBAction func showAbout(_ sender: Any?) {
+        appMenu?.invokeMethod("showAbout", arguments: nil)
+    }
 
     override func awakeFromNib() {
         let flutterViewController = FlutterViewController()
@@ -11,7 +16,9 @@ class MainFlutterWindow: NSWindow {
         self.contentViewController = flutterViewController
         self.setFrame(windowFrame, display: true)
         
-        instanceSync = InstanceSyncChannel(messenger: flutterViewController.engine.binaryMessenger)
+        let messenger = flutterViewController.engine.binaryMessenger
+        appMenu = FlutterMethodChannel(name: "flclash/app-menu", binaryMessenger: messenger)
+        instanceSync = InstanceSyncChannel(messenger: messenger)
         RegisterGeneratedPlugins(registry: flutterViewController)
         super.awakeFromNib()
     }
