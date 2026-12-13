@@ -304,6 +304,14 @@ class InstanceSync extends _$InstanceSync {
     state = AsyncData(settings);
   }
 
+  Future<void> saveWarning(SyncPeer peer, int warning) async {
+    final latest = state.requireValue;
+    if (latest.peers.contains(peer) &&
+        (latest.warnings[peer.address] ?? 0) != warning) {
+      await save(latest.withWarning(peer, warning));
+    }
+  }
+
   Future<Map<String, String>?> _request(
     SyncPeer peer,
     String method, [
@@ -366,13 +374,21 @@ class InstanceSync extends _$InstanceSync {
 
   Future<SyncPeerResult> changeQuota(
     SyncPeer peer,
-    SyncQuotaChange change,
-  ) async {
+    SyncQuotaChange change, {
+    int? warning,
+  }) async {
     final reply = await _request(peer, 'changeQuota', {
       'options': jsonEncode({'limit': change.limit, 'reset': change.reset}),
     });
+    final status = SyncSnapshotResult.fromReply(reply?['code']);
+    if (ref.mounted) {
+      ref.invalidate(syncReadingProvider(peer));
+      if (status == SyncSnapshotResult.applied && warning != null) {
+        await saveWarning(peer, warning);
+      }
+    }
     return (
-      status: SyncSnapshotResult.fromReply(reply?['code']),
+      status: status,
       version: reply?['version'],
       protocol: reply?['syncVersion'],
     );
@@ -434,9 +450,13 @@ Future<SyncPreview> syncReading(Ref ref, SyncPeer peer) async {
 
 @riverpod
 int syncWarningCount(Ref ref) {
+  if (safeModeBuild) return 0;
   final settings = ref.watch(instanceSyncProvider).value;
-  if (settings == null || safeModeBuild) return 0;
-  var count = 0;
+  var count =
+      ref.watch(usageMeterProvider.select((s) => s.value?.warned == true))
+      ? 1
+      : 0;
+  if (settings == null) return count;
   for (final peer in settings.peers) {
     final warning = settings.warnings[peer.address] ?? 0;
     if (ref.watch(

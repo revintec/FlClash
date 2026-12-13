@@ -30,6 +30,7 @@ pub enum TrayIconPlacement {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayImage {
+    pub badge: u32,
     pub path: String,
     pub pngs: Vec<Vec<u8>>,
     pub template: bool,

@@ -3669,12 +3669,14 @@ impl SseDecode for crate::api::tray::TrayIconPlacement {
 impl SseDecode for crate::api::tray::TrayImage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_badge = <u32>::sse_decode(deserializer);
         let mut var_path = <String>::sse_decode(deserializer);
         let mut var_pngs = <Vec<Vec<u8>>>::sse_decode(deserializer);
         let mut var_template = <bool>::sse_decode(deserializer);
         let mut var_size = <u32>::sse_decode(deserializer);
         let mut var_placement = <crate::api::tray::TrayIconPlacement>::sse_decode(deserializer);
         return crate::api::tray::TrayImage {
+            badge: var_badge,
             path: var_path,
             pngs: var_pngs,
             template: var_template,
@@ -4392,6 +4394,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tray::TrayIconPlacement>
 impl flutter_rust_bridge::IntoDart for crate::api::tray::TrayImage {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.badge.into_into_dart().into_dart(),
             self.path.into_into_dart().into_dart(),
             self.pngs.into_into_dart().into_dart(),
             self.template.into_into_dart().into_dart(),
@@ -5122,6 +5125,7 @@ impl SseEncode for crate::api::tray::TrayIconPlacement {
 impl SseEncode for crate::api::tray::TrayImage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.badge, serializer);
         <String>::sse_encode(self.path, serializer);
         <Vec<Vec<u8>>>::sse_encode(self.pngs, serializer);
         <bool>::sse_encode(self.template, serializer);

@@ -233,6 +233,7 @@ mod tests {
         let content = TrayContent {
             id: String::new(),
             image: crate::api::tray::TrayImage {
+                badge: 0,
                 path: "/nonexistent/status_1.png".into(),
                 pngs: Vec::new(),
                 template: false,

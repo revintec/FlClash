@@ -630,8 +630,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este receptor informa del uso pero no admite cambios de cuota por separado.';
 
   @override
+  String get localUsage => 'Uso local';
+
+  @override
+  String get usageThresholds => 'Aviso y límite de uso';
+
+  @override
+  String get usageThresholdsInvalid =>
+      'Introduce un aviso positivo o déjalo en blanco, y un límite igual o superior a 0.';
+
+  @override
+  String get usageThresholdsHint =>
+      'Deja el aviso en blanco para desactivarlo. Un límite de 0 permite tráfico ilimitado.';
+
+  @override
+  String get usageWarningReached => 'Umbral alcanzado';
+
+  @override
+  String get usageLimitReached => 'Límite alcanzado';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count equipos han alcanzado su umbral de aviso';
+    return 'Instancias que han alcanzado el umbral de aviso: $count';
   }
 
   @override
@@ -653,7 +673,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'Pulsa el consumo para restablecer el contador, la barra para cambiar el umbral de aviso o el límite para ajustar la cuota.';
+      'Pulsa «Usado» para restablecer el contador, o «Avisar a los» o «Límite» para editar ambos valores.';
 
   @override
   String get syncReceive => 'Recibir ajustes en utun4';

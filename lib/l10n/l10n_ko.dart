@@ -581,8 +581,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get syncReadOnly => '이 기기는 사용량을 제공하지만 할당량만 따로 변경할 수 없습니다.';
 
   @override
+  String get localUsage => '이 기기의 사용량';
+
+  @override
+  String get usageThresholds => '사용량 경고 및 한도';
+
+  @override
+  String get usageThresholdsInvalid => '경고값은 양수로 입력하거나 비워 두고 한도는 0 이상으로 입력하세요.';
+
+  @override
+  String get usageThresholdsHint => '경고를 끄려면 비워 두세요. 한도를 0으로 설정하면 무제한입니다.';
+
+  @override
+  String get usageWarningReached => '경고값 도달';
+
+  @override
+  String get usageLimitReached => '한도 도달';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count대가 사용량 경고 기준에 도달했습니다';
+    return '사용량 경고값에 도달한 인스턴스: $count';
   }
 
   @override
@@ -602,7 +620,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      '사용량을 누르면 카운터를 초기화하고, 막대를 누르면 경고 기준을, 한도를 누르면 사용 한도를 변경할 수 있습니다.';
+      '사용량을 누르면 카운터가 초기화됩니다. 경고 기준이나 한도를 누르면 두 값을 함께 수정할 수 있습니다.';
 
   @override
   String get syncReceive => 'utun4에서 설정 받기';

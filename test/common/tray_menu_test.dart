@@ -265,6 +265,36 @@ void main() {
     );
   });
 
+  test(
+    'the menu bar mirrors count changes and clears without changing its title or template',
+    () async {
+      final state = _trayState(showTrayTitle: true);
+      const traffic = Traffic(up: 52 << 10, down: 2 << 20);
+      for (final count in [1, 2, 0]) {
+        await tray.update(
+          trayState: state.copyWith(syncWarningCount: count),
+          traffic: traffic,
+          read: container.read,
+        );
+        final content = host.shown.last;
+        expect(content.image.badge, count);
+        expect(content.image.template, isTrue);
+        expect(
+          content.toolTip,
+          count == 0
+              ? appName
+              : contains(currentAppLocalizations.syncBadgeCount(count)),
+        );
+      }
+      expect(host.shown, hasLength(3));
+      expect(host.titles, [traffic.trayTitle]);
+      expect(
+        host.shown.skip(1).map((c) => c.title),
+        everyElement(traffic.trayTitle),
+      );
+    },
+  );
+
   test('skips the platform call when the tray state is unchanged', () async {
     await update(_trayState(isStart: true));
     await update(_trayState(isStart: true));

@@ -59,6 +59,7 @@ class TrayContent {
 enum TrayIconPlacement { leading, trailing }
 
 class TrayImage {
+  final int badge;
   final String path;
   final List<Uint8List> pngs;
   final bool template;
@@ -66,6 +67,7 @@ class TrayImage {
   final TrayIconPlacement placement;
 
   const TrayImage({
+    required this.badge,
     required this.path,
     required this.pngs,
     required this.template,
@@ -75,6 +77,7 @@ class TrayImage {
 
   @override
   int get hashCode =>
+      badge.hashCode ^
       path.hashCode ^
       pngs.hashCode ^
       template.hashCode ^
@@ -86,6 +89,7 @@ class TrayImage {
       identical(this, other) ||
       other is TrayImage &&
           runtimeType == other.runtimeType &&
+          badge == other.badge &&
           path == other.path &&
           pngs == other.pngs &&
           template == other.template &&

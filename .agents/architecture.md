@@ -1644,7 +1644,10 @@ directives, so consumers continue to import the same public API:
   archive has been read and validated. A macOS instance push uses a versioned snapshot and exact replacement,
   including the selected proxies, icon sets, and running state.
   Background meter reads share a three-slot pool and run again one minute after each reply, without the page mounted.
-  Each destination can have a local warning in bytes, stored with its Keychain entry; an absent warning disables the badge.
+  Each remote’s warning threshold is stored in bytes with its Keychain entry. When an edit changes both thresholds,
+  the warning is saved only after the receiver accepts the limit. This instance’s own warning and limit
+  are saved together in the Core quota file. Only the limit blocks traffic. The sidebar and
+  macOS status item share one count of local and remote meters at their warning; zero hides both badges.
   A meter advertises standalone quota edits with `editable`. Only an authenticated, version-matched `FCM1` request
   changes the receiver’s quota without applying a snapshot. A settings push addresses one or all configured remotes
   and sends empty quota changes. Older senders can still explicitly include their quota choices.

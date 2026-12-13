@@ -8,12 +8,14 @@ final class TrayIcon {
     this.isTemplate = false,
     this.size = 18,
     this.position = TrayIconPosition.leading,
+    this.badge = 0,
   });
 
   final String asset;
   final bool isTemplate;
   final int size;
   final TrayIconPosition position;
+  final int badge;
 }
 
 final class TraySpec {

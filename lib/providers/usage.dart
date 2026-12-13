@@ -13,6 +13,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/usage.g.dart';
 
+typedef LocalUsageMeter = ({int used, int warning, int limit});
+
+extension UsageThresholds on LocalUsageMeter {
+  bool get warned => warning > 0 && used >= warning;
+  bool get limited => limit > 0 && used >= limit;
+}
+
 @Riverpod(keepAlive: true)
 UsageDatabase usageDatabase(Ref ref) {
   final db = UsageDatabase();
@@ -21,7 +28,7 @@ UsageDatabase usageDatabase(Ref ref) {
 }
 
 @riverpod
-Stream<({int used, int limit})> usageMeter(Ref ref) =>
+Stream<LocalUsageMeter> usageMeter(Ref ref) =>
     ref.watch(usageImporterProvider).meter;
 
 @Riverpod(keepAlive: true)
@@ -42,14 +49,14 @@ class UsageImporter {
   final bool Function() _connected;
   final _quotaTasks = SerialTaskScheduler();
   final _historyTasks = SerialTaskScheduler();
-  final _updates = StreamController<({int used, int limit})>.broadcast();
-  ({int used, int limit})? _latest;
+  final _updates = StreamController<LocalUsageMeter>.broadcast();
+  LocalUsageMeter? _latest;
   Timer? _timer;
   Future<void>? _queuedDrain;
   bool _running = false;
   int _generation = 0;
 
-  Stream<({int used, int limit})> get meter => Stream.multi((listener) {
+  Stream<LocalUsageMeter> get meter => Stream.multi((listener) {
     final sub = _updates.stream.listen(
       listener.addSync,
       onDone: listener.closeSync,
@@ -58,8 +65,12 @@ class UsageImporter {
     listener.onCancel = sub.cancel;
   });
 
-  ({int used, int limit}) _publish(Map<String, dynamic> data) {
-    final next = (used: data['used'] as int, limit: data['limit'] as int);
+  LocalUsageMeter _publish(Map<String, dynamic> data) {
+    final next = (
+      used: data['used'] as int,
+      warning: data['warning'] as int? ?? 0,
+      limit: data['limit'] as int,
+    );
     if (_latest != next && !_updates.isClosed) {
       _latest = next;
       _updates.add(next);
@@ -67,23 +78,36 @@ class UsageImporter {
     return next;
   }
 
-  Future<({int used, int limit})?> readMeter() => _quotaTasks.run(() async {
+  Future<LocalUsageMeter?> readMeter() => _quotaTasks.run(() async {
     if (!_connected()) return _savedMeter();
     final data = await _core().usageQuota();
-    return data['pending'] == true ? database.meter().first : _publish(data);
+    if (data['pending'] != true) return _publish(data);
+    final old = await database.meter().first;
+    return (used: old.used, limit: old.limit, warning: 0);
   });
 
-  Future<void> changeQuota({int? limit, bool reset = false}) =>
-      _quotaTasks.run(() => _applyQuota(limit: limit, reset: reset));
+  Future<void> changeQuota({int? limit, int? warning, bool reset = false}) =>
+      _quotaTasks.run(
+        () => _applyQuota(limit: limit, warning: warning, reset: reset),
+      );
 
-  Future<void> _applyQuota({int? limit, bool reset = false}) async {
+  Future<void> _applyQuota({
+    int? limit,
+    int? warning,
+    bool reset = false,
+  }) async {
     final core = _core();
-    var result = await core.usageQuota(limit: limit, reset: reset);
+    var result = await core.usageQuota(
+      limit: limit,
+      warning: warning,
+      reset: reset,
+    );
     if (result['pending'] == true) {
       await _drain();
       final old = await database.meter().first;
       result = await core.usageQuota(
         limit: limit,
+        warning: warning,
         reset: reset,
         seed: {'used': old.used, 'limit': old.limit},
       );
@@ -101,7 +125,7 @@ class UsageImporter {
     }
   }
 
-  Future<({int used, int limit})?> _savedMeter() async {
+  Future<LocalUsageMeter?> _savedMeter() async {
     final snapshot = File(
       p.join(await appPath.homeDirPath, 'usage-quota.json'),
     );

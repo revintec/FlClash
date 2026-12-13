@@ -6,7 +6,7 @@ use block2::RcBlock;
 use menu::TrayMenu;
 use objc2::rc::Retained;
 use objc2::MainThreadMarker;
-use objc2_foundation::{NSPoint, NSRunLoop};
+use objc2_foundation::{NSPoint, NSRunLoop, NSString};
 use status::StatusItem;
 use std::cell::RefCell;
 
@@ -40,8 +40,12 @@ pub fn show(content: TrayContent) -> Result<(), String> {
                 menu: None,
             }),
         };
-        tray.status.set_image(&image, content.image.placement);
+        tray.status
+            .set_image(&image, content.image.placement, content.image.badge);
         tray.status.set_title(&content.title);
+        if let Some(button) = tray.status.item().button(mtm) {
+            button.setToolTip(Some(&NSString::from_str(&content.tool_tip)));
+        }
         tray.menu = Some(TrayMenu::new(mtm, &content.menu));
         Ok(())
     })
@@ -125,6 +129,7 @@ mod tests {
         let content = TrayContent {
             id: String::new(),
             image: TrayImage {
+                badge: 0,
                 path: String::new(),
                 pngs: Vec::new(),
                 template: true,

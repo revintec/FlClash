@@ -92,6 +92,10 @@ TrayState trayState(Ref ref) {
   final hotKeys = _trayHotKeys(ref);
 
   return TrayState(
+    syncWarningCount:
+        system.isMacOS && !safeModeBuild && ref.watch(initProvider)
+        ? ref.watch(syncWarningCountProvider)
+        : 0,
     mode: clashConfig.mode,
     port: clashConfig.mixedPort,
     autoLaunch: appSetting.autoLaunch,

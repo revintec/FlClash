@@ -573,12 +573,12 @@ void main() {
 
     await snapshot.writeAsString('{"used":10,"limit":100}');
     await importer.refreshQuota();
-    expect(await importer.meter.first, (used: 10, limit: 100));
+    expect(await importer.meter.first, (used: 10, warning: 0, limit: 100));
 
-    await snapshot.writeAsString('{"used":85,"limit":100}');
-    await snapshot.writeAsString('{"used":0,"limit":100}');
+    await snapshot.writeAsString('{"used":85,"warning":80,"limit":100}');
+    await snapshot.writeAsString('{"used":0,"warning":80,"limit":100}');
     await importer.refreshQuota();
-    expect(await importer.meter.first, (used: 0, limit: 100));
+    expect(await importer.meter.first, (used: 0, warning: 80, limit: 100));
   });
 
   test(

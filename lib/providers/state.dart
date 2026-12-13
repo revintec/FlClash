@@ -21,6 +21,7 @@ import 'app.dart';
 import 'config.dart';
 import 'core.dart';
 import 'database.dart';
+import 'instance_sync.dart';
 import 'mitm.dart';
 
 part 'generated/state.g.dart';

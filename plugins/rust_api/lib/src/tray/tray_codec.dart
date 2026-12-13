@@ -30,6 +30,7 @@ abstract final class TrayCodec {
         spec.icon.isTemplate,
         spec.icon.size,
         spec.icon.position.name,
+        spec.icon.badge,
         spec.toolTip,
         _describe(menu),
       ]),

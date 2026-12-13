@@ -129,3 +129,41 @@ func TestQuotaImportsLegacyMeterOnlyOnce(t *testing.T) {
 		t.Fatal(again, err)
 	}
 }
+
+func TestLocalWarningEditsAreDurableAndNeverCutTraffic(t *testing.T) {
+	previous := activeQuota.Swap(nil)
+	t.Cleanup(func() { activeQuota.Store(previous) })
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, quotaFile), []byte(`{"used":82,"limit":100}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := openUsageQuota(home); err != nil {
+		t.Fatal(err)
+	}
+	warning, limit := int64(80), int64(120)
+	got, err := handleUsageQuota(quotaChange{Warning: &warning, Limit: &limit})
+	want := quotaState{Used: 82, Warning: 80, Limit: 120}
+	if err != nil || got != want || statistic.IsTrafficBlocked() {
+		t.Fatal(got, err)
+	}
+	warning = -1
+	if _, err := handleUsageQuota(quotaChange{Warning: &warning, Limit: new(int64)}); err == nil {
+		t.Fatal("negative warning accepted")
+	}
+	activeQuota.Store(nil)
+	if err := openUsageQuota(home); err != nil {
+		t.Fatal(err)
+	}
+	got, err = handleUsageQuota(quotaChange{})
+	if err != nil || got != want {
+		t.Fatal(got, err)
+	}
+	got, err = handleUsageQuota(quotaChange{Reset: true})
+	if err != nil || got.Warning != 80 || got.Limit != 120 || got.Used != 0 {
+		t.Fatal(got, err)
+	}
+	got, err = handleUsageQuota(quotaChange{Warning: new(int64)})
+	if err != nil || got.Warning != 0 || got.Limit != 120 {
+		t.Fatal(got, err)
+	}
+}

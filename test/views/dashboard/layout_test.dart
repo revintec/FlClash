@@ -43,7 +43,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         usageMeterProvider.overrideWith(
-          (_) => Stream.value((used: 0, limit: 0)),
+          (_) => Stream.value((used: 0, warning: 0, limit: 0)),
         ),
         profilesProvider.overrideWith(TestProfiles.new),
       ],

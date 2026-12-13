@@ -27,6 +27,7 @@ abstract class ProfilesState with _$ProfilesState {
 @freezed
 abstract class TrayState with _$TrayState {
   const factory TrayState({
+    @Default(0) int syncWarningCount,
     required Mode mode,
     required int port,
     required bool autoLaunch,

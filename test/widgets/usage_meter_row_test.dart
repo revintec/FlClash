@@ -1,9 +1,8 @@
-import 'dart:ui' show SemanticsAction;
-
 import 'package:fl_clash/providers/instance_sync.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/widgets/sync_usage_bar.dart';
+import 'package:fl_clash/widgets/usage_meter_row.dart';
+import 'package:fl_clash/widgets/usage_track.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,12 +19,14 @@ void main() {
         child: Center(
           child: SizedBox(
             width: 370,
-            child: SyncUsageBar(
-              meter: meter,
+            child: UsageMeterRow(
+              used: meter?.used,
+              limit: meter?.limit,
+              usedLabel: 'Used',
+              usedHint: 'Reset Usage',
               warning: warning,
               onReset: null,
-              onEditWarning: () {},
-              onEditLimit: null,
+              onEdit: () {},
             ),
           ),
         ),
@@ -35,7 +36,7 @@ void main() {
   }
 
   final fraction = find.descendant(
-    of: find.byType(SyncUsageBar),
+    of: find.byType(UsageMeterRow),
     matching: find.byType(FractionallySizedBox),
   );
   final fill = find.descendant(
@@ -57,7 +58,6 @@ void main() {
       final colors = tester.element(fraction).colorScheme;
       final track = tester.getRect(fraction);
       final usedLabel = tester.getTopLeft(find.text('Used'));
-      final limitLabel = tester.getTopRight(find.text('Limit'));
       expect(fillColor(tester), colors.primary);
       expect(tester.getRect(fill).width, closeTo(track.width * .4, .01));
       expect(
@@ -72,13 +72,13 @@ void main() {
       expect(fillColor(tester), const Color(0xFFFFCC00));
       await read(100);
       expect(fillColor(tester), colors.destructive);
-      expect(tester.getRect(fill), track);
+      expect(tester.getRect(fill), tester.getRect(fraction));
       await read(120, warning: 0);
       expect(fillColor(tester), colors.destructive);
-      expect(tester.getRect(fill), track);
+      expect(tester.getRect(fill), tester.getRect(fraction));
       expect(marker, findsNothing);
       expect(tester.getTopLeft(find.text('Used')), usedLabel);
-      expect(tester.getTopRight(find.text('Limit')), limitLabel);
+      expect(find.text('Limit reached'), findsOneWidget);
       expect(find.text('Reached'), findsNothing);
     },
   );
@@ -93,6 +93,10 @@ void main() {
       expect(tester.getCenter(marker).dx, closeTo(track.right, .01));
       expect(tester.getRect(fill).width, closeTo(track.width / 2, .01));
       expect(find.text('No limit'), findsOneWidget);
+      expect(
+        tester.getTopRight(find.text('Limit')).dx,
+        closeTo(tester.getTopRight(find.text('No limit')).dx, .01),
+      );
       await read(22, 20);
       expect(tester.getRect(fill), track);
       expect(fillColor(tester), const Color(0xFFFFCC00));
@@ -104,11 +108,11 @@ void main() {
       expect(marker, findsNothing);
       expect(tester.getSize(fill).width, 0);
       expect(
-        tester
-            .getSemantics(find.bySemanticsLabel('Usage warning'))
-            .getSemanticsData()
-            .hasAction(SemanticsAction.tap),
-        isTrue,
+        find.ancestor(
+          of: find.byType(UsageTrack),
+          matching: find.byType(PressSurface),
+        ),
+        findsNothing,
       );
     },
   );

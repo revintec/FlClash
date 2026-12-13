@@ -6,13 +6,18 @@ import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/instance_sync.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/views/instance_sync_quota.dart';
 import 'package:fl_clash/views/instance_sync_settings.dart';
-import 'package:fl_clash/widgets/sync_usage_bar.dart';
+import 'package:fl_clash/widgets/usage_limit_dialog.dart';
+import 'package:fl_clash/widgets/usage_meter_row.dart';
+import 'package:fl_clash/widgets/usage_quota.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum _Control { used, warning, limit }
+Widget _usageRow({required bool compact, required Widget title}) => ListItem(
+  minTileHeight: compact ? 110 : 76,
+  minVerticalPadding: 10,
+  title: title,
+);
 
 class InstanceSyncView extends ConsumerStatefulWidget {
   const InstanceSyncView({super.key});
@@ -120,60 +125,74 @@ class _InstanceSyncViewState extends ConsumerState<InstanceSyncView> {
         }
       });
 
-  Future<void> _edit(SyncPeer p, _Control control) => _run(() async {
+  Future<void> _changeQuota(
+    SyncPeer peer,
+    SyncQuotaChange change, {
+    int? warning,
+  }) async {
+    final meter = ref.read(syncReadingProvider(peer)).value?.meter;
     final l = context.appLocalizations;
-    final settings = ref.read(instanceSyncProvider).requireValue;
-    final reading = ref.read(syncReadingProvider(p)).value;
-    final meter = reading?.meter;
-    final warning = control == _Control.warning;
-    if (!warning && (meter == null || !meter.editable)) return;
-    int? bytes;
-    if (control == _Control.used) {
-      if (await dialogs.showMessage(
-            context: context,
-            title: l.syncResetQuestion,
-            message: TextSpan(
-              text:
-                  '${p.address}\n\n${l.syncResetMessage(meter!.used.traffic.show)}',
-            ),
-            destructive: true,
-            confirmText: l.syncResetUsage,
-          ) !=
-          true) {
-        return;
-      }
-    } else {
-      bytes = await dialogs.showCommonDialog<int>(
-        context: context,
-        child: SyncQuotaDialog(
-          address: p.address,
-          bytes: warning ? settings.warnings[p.address] ?? 0 : meter!.limit,
-          warning: warning,
-        ),
-      );
-      if (bytes == null) return;
-    }
+    if (meter == null) throw MessageException(l.syncQuotaUnavailable);
+    if (!meter.editable) throw MessageException(l.syncReadOnly);
+    final result = await ref
+        .read(instanceSyncProvider.notifier)
+        .changeQuota(peer, change, warning: warning);
     if (!mounted) return;
-    final latest = ref.read(instanceSyncProvider).requireValue;
-    if (!latest.peers.contains(p)) return;
-    final controller = ref.read(instanceSyncProvider.notifier);
-    if (warning) {
-      await controller.save(latest.withWarning(p, bytes!));
+    if (_failure(peer, result) case final reason?) {
+      throw MessageException(reason);
+    }
+  }
+
+  Future<void> _reset(SyncPeer peer) => _run(() async {
+    final meter = ref.read(syncReadingProvider(peer)).value?.meter;
+    if (meter == null || !meter.editable) return;
+    final l = context.appLocalizations;
+    final confirmed = await dialogs.showMessage(
+      context: context,
+      title: l.syncResetQuestion,
+      message: TextSpan(
+        text:
+            '${peer.address}\n\n${l.syncResetMessage(meter.used.traffic.show)}',
+      ),
+      destructive: true,
+      confirmText: l.syncResetUsage,
+    );
+    if (confirmed != true ||
+        !mounted ||
+        !ref.read(instanceSyncProvider).requireValue.peers.contains(peer)) {
       return;
     }
-    final result = await controller.changeQuota(p, (
-      limit: bytes,
-      reset: control == _Control.used,
-    ));
-    if (!mounted) return;
-    if (_failure(p, result) case final reason?) {
-      await dialogs.showAlert(
-        context: context,
-        title: l.syncFailed,
-        message: TextSpan(text: reason),
-      );
+    await _changeQuota(peer, (limit: null, reset: true));
+  });
+
+  Future<void> _editThresholds(SyncPeer peer) => _run(() async {
+    final meter = ref.read(syncReadingProvider(peer)).value?.meter;
+    final warning =
+        ref.read(instanceSyncProvider).requireValue.warnings[peer.address] ?? 0;
+    final next = await showFormSheet<UsageThresholdsValue>(
+      context: context,
+      builder: (_) => UsageThresholdsForm(
+        peerAddress: peer.address,
+        warning: warning,
+        limit: meter?.limit,
+        limitEditable: meter?.editable == true,
+      ),
+    );
+    if (next == null ||
+        !mounted ||
+        !ref.read(instanceSyncProvider).requireValue.peers.contains(peer)) {
+      return;
     }
-    if (mounted) ref.invalidate(syncReadingProvider(p));
+    if (next.limit != null && next.limit != meter?.limit) {
+      await _changeQuota(peer, (
+        limit: next.limit,
+        reset: false,
+      ), warning: next.warning == warning ? null : next.warning);
+    } else if (next.warning != warning) {
+      await ref
+          .read(instanceSyncProvider.notifier)
+          .saveWarning(peer, next.warning);
+    }
   });
 
   @override
@@ -193,31 +212,6 @@ class _InstanceSyncViewState extends ConsumerState<InstanceSyncView> {
       ],
       body: Builder(
         builder: (ctx) {
-          if (settings == null) {
-            return Center(
-              child: current.hasError
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(userFacingErrorMessage(current.error!, l)),
-                        TonalButton(
-                          label: l.retry,
-                          onPressed: () => ref.invalidate(instanceSyncProvider),
-                        ),
-                      ],
-                    )
-                  : const ActivityIndicator(),
-            );
-          }
-          if (peers.isEmpty) {
-            return Center(
-              child: TonalButton(
-                glyph: AppGlyphs.add,
-                label: l.syncAddPeer,
-                onPressed: _openSettings,
-              ),
-            );
-          }
           return LayoutBuilder(
             builder: (context, box) {
               final compact =
@@ -229,102 +223,145 @@ class _InstanceSyncViewState extends ConsumerState<InstanceSyncView> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          insets.leading,
-                          ctx.contentTopPadding,
-                          0,
-                          12,
-                        ),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l.syncDestinations,
-                                  style: AppTextStyle.title3.of(
-                                    ctx,
-                                    emphasized: true,
-                                  ),
-                                ),
-                                Consumer(
-                                  builder: (context, ref, _) {
-                                    final ready = peers
-                                        .where(
-                                          (p) => ref.watch(
-                                            syncReadingProvider(p).select(
-                                              (s) => s.value?.meter != null,
-                                            ),
-                                          ),
-                                        )
-                                        .length;
-                                    return Text(
-                                      l.syncPollSummary(ready, peers.length),
-                                      style: ctx.listCaptionStyle,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                            Wrap(
-                              spacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () => _refresh(peers),
-                                  icon: const GlyphIcon(
-                                    AppGlyphs.refresh,
-                                    size: 17,
-                                  ),
-                                  label: Text(l.syncRefresh),
-                                ),
-                                FilledButton.icon(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _send(peers, all: true),
-                                  icon: const GlyphIcon(
-                                    AppGlyphs.send,
-                                    size: 17,
-                                    fill: 1,
-                                  ),
-                                  label: Text(l.syncPushAll),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SliverPrismList(
-                      itemCount: peers.length,
-                      itemBuilder: (_, i) {
-                        final p = peers[i];
-                        return ItemPositionProvider(
-                          key: ValueKey(p.address),
-                          position: ItemPosition.get(i, peers.length),
-                          child: _RemoteRow(
-                            peer: p,
-                            warning: settings.warnings[p.address] ?? 0,
+                        padding: EdgeInsets.only(top: ctx.contentTopPadding),
+                        child: ItemPositionProvider(
+                          position: ItemPosition.startAndEnd,
+                          child: _usageRow(
                             compact: compact,
-                            busy: _busy,
-                            sending: _sending.contains(p),
-                            sent: _sent.contains(p),
-                            onSend: () => _send([p], all: false),
-                            onEdit: (c) => _edit(p, c),
+                            title: const UsageQuota(showTrack: true),
                           ),
-                        );
-                      },
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.only(bottom: 20 + ctx.bottomInset),
-                        child: ListFooter(text: l.instanceSyncHint, last: true),
+                        ),
                       ),
                     ),
+                    if (settings == null)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: current.hasError
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      userFacingErrorMessage(current.error!, l),
+                                    ),
+                                    TonalButton(
+                                      label: l.retry,
+                                      onPressed: () =>
+                                          ref.invalidate(instanceSyncProvider),
+                                    ),
+                                  ],
+                                )
+                              : const ActivityIndicator(),
+                        ),
+                      )
+                    else if (peers.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: TonalButton(
+                            glyph: AppGlyphs.add,
+                            label: l.syncAddPeer,
+                            onPressed: _openSettings,
+                          ),
+                        ),
+                      )
+                    else ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            insets.leading,
+                            20,
+                            0,
+                            12,
+                          ),
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l.syncDestinations,
+                                    style: AppTextStyle.title3.of(
+                                      ctx,
+                                      emphasized: true,
+                                    ),
+                                  ),
+                                  Consumer(
+                                    builder: (context, ref, _) {
+                                      final ready = peers
+                                          .where(
+                                            (p) => ref.watch(
+                                              syncReadingProvider(p).select(
+                                                (s) => s.value?.meter != null,
+                                              ),
+                                            ),
+                                          )
+                                          .length;
+                                      return Text(
+                                        l.syncPollSummary(ready, peers.length),
+                                        style: ctx.listCaptionStyle,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                              Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  TextButton(
+                                    onPressed: () => _refresh(peers),
+                                    child: Text(l.syncRefresh),
+                                  ),
+                                  FilledButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _send(peers, all: true),
+                                    child: Text(l.syncPushAll),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverPrismList(
+                        itemCount: peers.length,
+                        itemBuilder: (_, i) {
+                          final p = peers[i];
+                          return ItemPositionProvider(
+                            key: ValueKey(p.address),
+                            position: ItemPosition.get(i, peers.length),
+                            child: _RemoteRow(
+                              peer: p,
+                              warning: settings.warnings[p.address] ?? 0,
+                              compact: compact,
+                              busy: _busy,
+                              sending: _sending.contains(p),
+                              sent: _sent.contains(p),
+                              onSend: () => _send([p], all: false),
+                              onReset: () => _reset(p),
+                              onEdit: () => _editThresholds(p),
+                            ),
+                          );
+                        },
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            bottom: 20 + ctx.bottomInset,
+                          ),
+                          child: ListFooter(
+                            text: l.instanceSyncHint,
+                            last: true,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -345,13 +382,13 @@ class _RemoteRow extends ConsumerWidget {
     required this.sending,
     required this.sent,
     required this.onSend,
+    required this.onReset,
     required this.onEdit,
   });
   final SyncPeer peer;
   final int warning;
   final bool compact, busy, sending, sent;
-  final VoidCallback onSend;
-  final ValueChanged<_Control> onEdit;
+  final VoidCallback onSend, onReset, onEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -379,12 +416,14 @@ class _RemoteRow extends ConsumerWidget {
       ],
     );
     final editable = m?.editable == true && !busy;
-    final usage = SyncUsageBar(
-      meter: m,
+    final usage = UsageMeterRow(
+      used: m?.used,
       warning: warning,
-      onReset: editable ? () => onEdit(_Control.used) : null,
-      onEditWarning: busy ? null : () => onEdit(_Control.warning),
-      onEditLimit: editable ? () => onEdit(_Control.limit) : null,
+      limit: m?.limit,
+      usedLabel: l.syncUsed,
+      usedHint: l.syncResetUsage,
+      onReset: editable ? onReset : null,
+      onEdit: busy ? null : onEdit,
     );
     final send = sending
         ? Semantics(
@@ -399,9 +438,8 @@ class _RemoteRow extends ConsumerWidget {
             glyph: sent ? AppGlyphs.check : null,
             onPressed: busy ? null : onSend,
           );
-    return ListItem(
-      minTileHeight: 76,
-      minVerticalPadding: 10,
+    return _usageRow(
+      compact: compact,
       title: compact
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,

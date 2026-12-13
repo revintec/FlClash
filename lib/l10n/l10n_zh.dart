@@ -575,8 +575,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncReadOnly => '此接收端可以报告用量，但不支持单独修改配额。';
 
   @override
+  String get localUsage => '本机用量';
+
+  @override
+  String get usageThresholds => '用量预警与限额';
+
+  @override
+  String get usageThresholdsInvalid => '预警须为正数或留空，限额须大于或等于 0。';
+
+  @override
+  String get usageThresholdsHint => '预警留空即关闭。限额设为 0 表示不限流量。';
+
+  @override
+  String get usageWarningReached => '已达到预警值';
+
+  @override
+  String get usageLimitReached => '已达到限额';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count 台远端已达到用量提醒阈值';
+    return '达到用量预警的实例数：$count';
   }
 
   @override
@@ -595,7 +613,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncPreviewSkipped => '将跳过未能读取用量的接收端。';
 
   @override
-  String get instanceSyncHint => '点按「已用」可重置计数，点按进度条可设置提醒阈值，点按「限额」可修改限额。';
+  String get instanceSyncHint => '点按「已用」可重置计数；点按「提醒阈值」或「限额」可同时编辑两项。';
 
   @override
   String get syncReceive => '通过 utun4 接收设置';

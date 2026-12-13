@@ -582,8 +582,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncReadOnly => 'この端末は使用量を表示できますが、使用量や上限の個別変更には対応していません。';
 
   @override
+  String get localUsage => 'この端末の使用量';
+
+  @override
+  String get usageThresholds => '使用量の警告と上限';
+
+  @override
+  String get usageThresholdsInvalid => '警告値は正の数または空欄、上限は 0 以上で入力してください。';
+
+  @override
+  String get usageThresholdsHint => '警告を無効にするには空欄にします。上限を 0 にすると無制限になります。';
+
+  @override
+  String get usageWarningReached => '警告値に到達';
+
+  @override
+  String get usageLimitReached => '上限に到達';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count 台が使用量の警告値に到達';
+    return '使用量が警告値に達したインスタンス：$count';
   }
 
   @override
@@ -603,7 +621,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      '使用量をクリックするとカウンターをリセットできます。バーをクリックすると警告値を、上限をクリックすると使用量の上限を変更できます。';
+      '「使用量」をクリックするとカウンターをリセットできます。「警告値」または「上限」をクリックすると、両方の値を編集できます。';
 
   @override
   String get syncReceive => 'utun4 で設定を受信';

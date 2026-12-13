@@ -16,6 +16,7 @@ const quotaFile = "usage-quota.json"
 type quotaState struct {
 	Used    int64 `json:"used"`
 	Limit   int64 `json:"limit"`
+	Warning int64 `json:"warning,omitempty"`
 	Blocked bool  `json:"blocked"`
 	Pending bool  `json:"pending,omitempty"`
 }
@@ -23,9 +24,10 @@ type quotaState struct {
 func (s quotaState) exhausted() bool { return s.Limit > 0 && s.Used >= s.Limit }
 
 type quotaChange struct {
-	Limit *int64      `json:"limit"`
-	Reset bool        `json:"reset"`
-	Seed  *quotaState `json:"seed"`
+	Limit   *int64      `json:"limit"`
+	Warning *int64      `json:"warning"`
+	Reset   bool        `json:"reset"`
+	Seed    *quotaState `json:"seed"`
 }
 
 type usageQuota struct {
@@ -33,6 +35,7 @@ type usageQuota struct {
 	home    string
 	used    atomic.Int64
 	limit   atomic.Int64
+	warning int64
 	blocked atomic.Bool
 	pending bool
 	saved   quotaState
@@ -94,18 +97,19 @@ func loadUsageQuota(home string) (*usageQuota, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, err
 	}
-	if s.Used < 0 || s.Limit < 0 || s.Pending {
+	if s.Used < 0 || s.Limit < 0 || s.Warning < 0 || s.Pending {
 		return nil, errors.New("invalid saved usage quota")
 	}
 	q.used.Store(s.Used)
 	q.limit.Store(s.Limit)
+	q.warning = s.Warning
 	q.blocked.Store(s.exhausted())
 	q.saved = s
 	return q, nil
 }
 
 func (q *usageQuota) state() quotaState {
-	return quotaState{Used: q.used.Load(), Limit: q.limit.Load(), Blocked: q.blocked.Load(), Pending: q.pending}
+	return quotaState{Used: q.used.Load(), Limit: q.limit.Load(), Warning: q.warning, Blocked: q.blocked.Load(), Pending: q.pending}
 }
 
 func (q *usageQuota) save(s quotaState) error {
@@ -172,6 +176,9 @@ func handleUsageQuota(p quotaChange) (quotaState, error) {
 	if p.Limit != nil && *p.Limit < 0 {
 		return quotaState{}, fmt.Errorf("negative usage limit: %d", *p.Limit)
 	}
+	if p.Warning != nil && *p.Warning < 0 {
+		return quotaState{}, fmt.Errorf("negative usage warning: %d", *p.Warning)
+	}
 	s := q.state()
 	if s.Pending {
 		if p.Seed == nil {
@@ -181,11 +188,14 @@ func handleUsageQuota(p quotaChange) (quotaState, error) {
 			return quotaState{}, errors.New("invalid previous usage quota")
 		}
 		s = quotaState{Used: p.Seed.Used, Limit: p.Seed.Limit}
-	} else if p.Limit == nil && !p.Reset {
+	} else if p.Limit == nil && p.Warning == nil && !p.Reset {
 		return s, nil
 	}
 	if p.Limit != nil {
 		s.Limit = *p.Limit
+	}
+	if p.Warning != nil {
+		s.Warning = *p.Warning
 	}
 	if p.Reset {
 		s.Used = 0
@@ -199,6 +209,7 @@ func handleUsageQuota(p quotaChange) (quotaState, error) {
 	}
 	q.pending = false
 	q.limit.Store(s.Limit)
+	q.warning = s.Warning
 	wasBlocked := q.blocked.Swap(s.Blocked)
 	if !wasBlocked && s.Blocked {
 		cutQuotaConnections()

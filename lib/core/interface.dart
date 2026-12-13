@@ -323,12 +323,18 @@ abstract class CoreHandlerInterface {
 
   Future<Map<String, dynamic>> usageQuota({
     int? limit,
+    int? warning,
     bool reset = false,
     Map<String, int>? seed,
   }) => _query(
     CoreMethod.trafficQuota,
     _json,
-    arguments: {'limit': ?limit, if (reset) 'reset': true, 'seed': ?seed},
+    arguments: {
+      'limit': ?limit,
+      'warning': ?warning,
+      if (reset) 'reset': true,
+      'seed': ?seed,
+    },
   );
 
   /// Runs [present] where the list is decoded, possibly in another isolate.

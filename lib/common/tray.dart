@@ -93,6 +93,10 @@ class AppTray implements TrayPort {
     if (_isShutDown) {
       return;
     }
+    final name = trayState.safeMode
+        ? currentAppLocalizations.safeModeAppTitle(appName)
+        : appName;
+    final count = trayState.syncWarningCount;
     await Tray.instance.show(
       TraySpec(
         icon: TrayIcon.asset(
@@ -104,10 +108,11 @@ class AppTray implements TrayPort {
           ),
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
+          badge: count,
         ),
-        toolTip: trayState.safeMode
-            ? currentAppLocalizations.safeModeAppTitle(appName)
-            : appName,
+        toolTip: count == 0
+            ? name
+            : '$name · ${currentAppLocalizations.syncBadgeCount(count)}',
         menu: _buildMenu(trayState: trayState, read: read),
       ),
     );

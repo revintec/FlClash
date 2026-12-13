@@ -629,8 +629,28 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce récepteur indique l’utilisation, mais ne permet pas de modifier le quota séparément.';
 
   @override
+  String get localUsage => 'Utilisation locale';
+
+  @override
+  String get usageThresholds => 'Avertissement et limite';
+
+  @override
+  String get usageThresholdsInvalid =>
+      'Saisissez un seuil positif ou laissez-le vide, et une limite supérieure ou égale à 0.';
+
+  @override
+  String get usageThresholdsHint =>
+      'Laissez le seuil vide pour désactiver l’avertissement. Une limite de 0 autorise un trafic illimité.';
+
+  @override
+  String get usageWarningReached => 'Seuil atteint';
+
+  @override
+  String get usageLimitReached => 'Limite atteinte';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count appareils ont atteint leur seuil d’alerte';
+    return 'Instances ayant atteint le seuil d’avertissement : $count';
   }
 
   @override
@@ -652,7 +672,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'Cliquez sur le volume utilisé pour remettre le compteur à zéro, sur la barre pour modifier le seuil d’alerte ou sur la limite pour ajuster le quota.';
+      'Cliquez sur « Utilisé » pour remettre le compteur à zéro, ou sur « Alerter à » ou « Limite » pour modifier les deux seuils.';
 
   @override
   String get syncReceive => 'Recevoir les réglages sur utun4';

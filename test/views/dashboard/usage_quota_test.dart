@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/providers/usage.dart';
-import 'package:fl_clash/views/dashboard/widgets/usage_quota.dart';
+import 'package:fl_clash/widgets/usage_quota.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -11,67 +11,82 @@ import '../../helpers/test_app.dart';
 class _Importer extends Mock implements UsageImporter {}
 
 void main() {
-  testWidgets('raising the limit or confirming reset clears the cutoff', (
-    tester,
-  ) async {
-    final importer = _Importer();
-    final updates = StreamController<({int used, int limit})>();
-    addTearDown(updates.close);
-    when(() => importer.changeQuota(limit: 3 << 29)).thenAnswer((_) async {
-      updates.add((used: 256, limit: 3 << 29));
-    });
-    when(() => importer.changeQuota(reset: true)).thenAnswer((_) async {
-      updates.add((used: 0, limit: 256));
-    });
-    await tester.pumpWidget(
-      TestApp(
-        locale: const Locale('en'),
-        overrides: [
-          usageImporterProvider.overrideWithValue(importer),
-          usageMeterProvider.overrideWith((_) => updates.stream),
-        ],
-        child: const Center(child: SizedBox(width: 200, child: UsageQuota())),
-      ),
-    );
-    const paused = 'Traffic paused. Reset usage or raise the limit to resume.';
-    updates.add((used: 256, limit: 256));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip(paused), findsOneWidget);
-    await tester.tap(find.byTooltip('Usage limit'));
-    await tester.pumpAndSettle();
-    final input = find.byType(EditableText);
-    final unit = find.text('GB');
-    expect(
-      tester.getTopLeft(unit).dx,
-      greaterThanOrEqualTo(tester.getTopRight(input).dx),
-    );
-    await tester.enterText(input, '');
-    await tester.pumpAndSettle();
-    expect(find.text('0 = no limit'), findsOneWidget);
-    expect(unit.hitTestable(), findsOneWidget);
-    await tester.enterText(input, '1.5');
-    await tester.pump();
-    expect(unit.hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Submit'));
-    await tester.pumpAndSettle();
-    verify(() => importer.changeQuota(limit: 3 << 29)).called(1);
-    expect(find.text('1.5GB'), findsOneWidget);
-    expect(find.byTooltip(paused), findsNothing);
-    updates.add((used: 256, limit: 256));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(paused));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    verifyNever(() => importer.changeQuota(reset: true));
-    expect(find.byTooltip(paused), findsOneWidget);
-    await tester.tap(find.byTooltip(paused));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Reset'));
-    await tester.pumpAndSettle();
-    verify(() => importer.changeQuota(reset: true)).called(1);
-    expect(find.text('0B'), findsOneWidget);
-    expect(find.text('256B'), findsOneWidget);
-    expect(find.byTooltip(paused), findsNothing);
-  });
+  testWidgets(
+    'both thresholds open one form, save together, and survive a reset',
+    (tester) async {
+      final importer = _Importer();
+      final updates = StreamController<LocalUsageMeter>();
+      addTearDown(() => unawaited(updates.close()));
+      const gb = 1 << 30;
+      when(
+        () => importer.changeQuota(limit: 120 * gb, warning: 90 * gb),
+      ).thenAnswer((_) async {
+        updates.add((used: 82 * gb, warning: 90 * gb, limit: 120 * gb));
+      });
+      when(() => importer.changeQuota(reset: true)).thenAnswer((_) async {
+        updates.add((used: 0, warning: 90 * gb, limit: 120 * gb));
+      });
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            usageImporterProvider.overrideWithValue(importer),
+            usageMeterProvider.overrideWith((_) => updates.stream),
+          ],
+          child: const Center(child: UsageQuota()),
+        ),
+      );
+      updates.add((used: 82 * gb, warning: 80 * gb, limit: 100 * gb));
+      await tester.pumpAndSettle();
+      expect(find.text('Warn at'), findsOneWidget);
+      expect(
+        tester.getTopRight(find.text('Limit')).dx,
+        closeTo(tester.getTopRight(find.text('100GB')).dx, .01),
+      );
+      expect(find.text('Warning reached'), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('Warn at')).semanticsLabel,
+        'Warning reached',
+      );
+      final fields = find.byType(EditableText);
+      Future<void> open(String text) async {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+        expect(fields, findsNWidgets(2));
+        expect(tester.widget<EditableText>(fields.first).controller.text, '80');
+        expect(tester.widget<EditableText>(fields.last).controller.text, '100');
+      }
+
+      await open('80GB');
+      Navigator.of(tester.element(fields.first)).pop();
+      await tester.pumpAndSettle();
+      verifyZeroInteractions(importer);
+      await open('100GB');
+      await tester.enterText(fields.first, '-1');
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      expect(fields, findsNWidgets(2));
+      verifyZeroInteractions(importer);
+      await tester.enterText(fields.first, '90');
+      await tester.enterText(fields.last, '120');
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+      verify(
+        () => importer.changeQuota(limit: 120 * gb, warning: 90 * gb),
+      ).called(1);
+      expect(tester.widget<Text>(find.text('Warn at')).semanticsLabel, isNull);
+      await tester.tap(find.text('82GB'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      verifyNever(() => importer.changeQuota(reset: true));
+      await tester.tap(find.text('82GB'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(find.text('0B'), findsOneWidget);
+      expect(find.text('90GB'), findsOneWidget);
+      expect(find.text('120GB'), findsOneWidget);
+    },
+  );
 }

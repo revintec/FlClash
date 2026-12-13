@@ -35,6 +35,7 @@ class _QuotaCore extends Fake implements CoreHandlerInterface {
   @override
   Future<Map<String, dynamic>> usageQuota({
     int? limit,
+    int? warning,
     bool reset = false,
     Map<String, int>? seed,
   }) async {
@@ -145,10 +146,10 @@ void main() {
         addTearDown(importer.dispose);
         final file = File(join(home.path, 'usage-quota.json'));
         await file.writeAsString('{"used":5,"limit":15}');
-        expect(await importer.readMeter(), (used: 12, limit: 20));
+        expect(await importer.readMeter(), (used: 12, warning: 0, limit: 20));
         expect((quota.used, quota.limit), (12, 20));
         connected = false;
-        expect(await importer.readMeter(), (used: 5, limit: 15));
+        expect(await importer.readMeter(), (used: 5, warning: 0, limit: 15));
         await file.delete();
         expect(await importer.readMeter(), isNull);
       },
@@ -286,6 +287,7 @@ void main() {
         });
         expect(await target.read(usageImporterProvider).meter.first, (
           used: 12,
+          warning: 0,
           limit: 0,
         ));
         expect(

@@ -625,8 +625,28 @@ class AppLocalizationsRu extends AppLocalizations {
       'Получатель сообщает расход трафика, но не поддерживает отдельное изменение квоты.';
 
   @override
+  String get localUsage => 'Локальный трафик';
+
+  @override
+  String get usageThresholds => 'Предупреждение и лимит';
+
+  @override
+  String get usageThresholdsInvalid =>
+      'Введите положительный порог или оставьте его пустым. Лимит не может быть меньше 0.';
+
+  @override
+  String get usageThresholdsHint =>
+      'Оставьте порог пустым, чтобы отключить предупреждение. Лимит 0 означает отсутствие ограничений.';
+
+  @override
+  String get usageWarningReached => 'Достигнут порог';
+
+  @override
+  String get usageLimitReached => 'Лимит исчерпан';
+
+  @override
   String syncBadgeCount(int count) {
-    return 'Устройств, достигших порога предупреждения: $count';
+    return 'Экземпляров, достигших порога предупреждения: $count';
   }
 
   @override
@@ -648,7 +668,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'Нажмите на расход, чтобы сбросить счётчик, на полосу, чтобы изменить порог предупреждения, или на лимит, чтобы задать квоту.';
+      'Нажмите «Использовано», чтобы сбросить счётчик, или «Порог» либо «Лимит», чтобы изменить оба значения.';
 
   @override
   String get syncReceive => 'Принимать настройки через utun4';

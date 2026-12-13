@@ -14,6 +14,7 @@ import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/widgets/usage_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,6 @@ import 'package:prism_ui/prism_ui.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
-import 'usage_quota.dart';
 
 const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
@@ -230,16 +230,11 @@ class _CurrentOutboundCardState extends ConsumerState<CurrentOutboundCard> {
                   loading: loading,
                   active: isStart && !suspended,
                   gap: metrics.cellGap,
-                  controlWidth: controlWidth,
                 ),
               ],
             ),
           ),
-          PositionedDirectional(
-            top: buttonInset,
-            end: buttonInset,
-            child: toggle,
-          ),
+          PositionedDirectional(top: 24, end: buttonInset, child: toggle),
         ],
       ),
     );
@@ -262,7 +257,7 @@ class _OutboundMetrics {
 
   factory _OutboundMetrics.of(DashboardDensity density) => switch (density) {
     DashboardDensity.standard => _OutboundMetrics(
-      padding: dashboardCardPadding(density),
+      padding: dashboardCardPadding(density).copyWith(bottom: 12),
       gap: 16,
       ipTop: 10,
       cellGap: 28,
@@ -274,7 +269,7 @@ class _OutboundMetrics {
       decorationTop: -87,
     ),
     DashboardDensity.compact => _OutboundMetrics(
-      padding: dashboardCardPadding(density),
+      padding: dashboardCardPadding(density).copyWith(bottom: 10),
       gap: 16,
       ipTop: 8,
       cellGap: 22,
@@ -620,14 +615,12 @@ class _Cells extends StatelessWidget {
     required this.loading,
     required this.active,
     required this.gap,
-    required this.controlWidth,
   });
 
   final IpQuality? quality;
   final bool loading;
   final bool active;
   final double gap;
-  final double controlWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -637,60 +630,66 @@ class _Cells extends StatelessWidget {
       IpQuality(asn: final asn?) => 'AS$asn',
       _ => null,
     };
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: DashboardText.label(context),
-      ),
-    );
-    Widget spaced(Widget child) => Padding(
-      padding: EdgeInsetsDirectional.only(end: gap),
-      child: child,
-    );
-    return Table(
-      columnWidths: {
-        0: const IntrinsicColumnWidth(),
-        1: const FlexColumnWidth(),
-        2: FixedColumnWidth(controlWidth),
-      },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    Widget info(String label, Widget value) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TableRow(
-          children: [
-            spaced(label(l.runTime)),
-            label(l.ipOrganization),
-            const SizedBox.shrink(),
-          ],
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: DashboardText.label(context),
         ),
-        TableRow(
-          children: [
-            spaced(active ? const _RunTimeValue() : const _Placeholder()),
+        value,
+      ],
+    );
+    final details = Row(
+      spacing: gap,
+      children: [
+        info(l.runTime, active ? const _RunTimeValue() : const _Placeholder()),
+        Expanded(
+          child: info(
+            l.ipOrganization,
             organization != null
                 ? _CellText(organization)
                 : loading
-                ? Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: SkeletonText(
-                      width: 96,
-                      style: DashboardText.statusValue(context),
-                    ),
+                ? SkeletonText(
+                    width: 96,
+                    style: DashboardText.statusValue(context),
                   )
                 : const _Placeholder(),
-            const TableCell(
-              verticalAlignment: TableCellVerticalAlignment.fill,
-              child: OverflowBox(
-                minWidth: 0,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                child: UsageQuota(),
-              ),
-            ),
-          ],
+          ),
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scale = DashboardDensityScope.scaleOf(context);
+        if (!DashboardDensityScope.of(context).isDesktop &&
+            box.maxWidth < 480 * scale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              details,
+              const Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: UsageQuota(),
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 8,
+          children: [
+            Expanded(child: details),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.60),
+              child: const UsageQuota(),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -810,7 +809,7 @@ class _StartToggleState extends ConsumerState<_StartToggle>
     final size = widget.size;
     final enabled = widget.enabled;
     final reached = ref.watch(
-      usageMeterProvider.select((state) => isUsageLimitReached(state.value)),
+      usageMeterProvider.select((state) => state.value?.limited == true),
     );
     final (fill, ink) = switch ((reached, enabled)) {
       (true, _) => (

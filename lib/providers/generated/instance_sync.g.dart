@@ -166,7 +166,7 @@ final class InstanceSyncProvider
   InstanceSync create() => InstanceSync();
 }
 
-String _$instanceSyncHash() => r'2c065307bac1b8fb04fc28430645dbc305326f0d';
+String _$instanceSyncHash() => r'7d3dbea8bcf28fd41046fa63782ae4835c7c47e7';
 
 abstract class _$InstanceSync extends $AsyncNotifier<SyncSettings> {
   FutureOr<SyncSettings> build();
@@ -340,4 +340,4 @@ final class SyncWarningCountProvider extends $FunctionalProvider<int, int, int>
   }
 }
 
-String _$syncWarningCountHash() => r'417db54562c4fd951eee1dedec1aee12ce3e986f';
+String _$syncWarningCountHash() => r'f83e58980afb6e45abf286a020694dc51cdd34de';

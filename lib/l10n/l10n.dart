@@ -1200,10 +1200,46 @@ abstract class AppLocalizations {
   /// **'This receiver can report usage but doesn’t support separate quota edits.'**
   String get syncReadOnly;
 
+  /// No description provided for @localUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Local usage'**
+  String get localUsage;
+
+  /// No description provided for @usageThresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage warning and limit'**
+  String get usageThresholds;
+
+  /// No description provided for @usageThresholdsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive warning or leave it blank, and a limit of 0 or more.'**
+  String get usageThresholdsInvalid;
+
+  /// No description provided for @usageThresholdsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the warning blank to turn it off. Set the limit to 0 for unlimited traffic.'**
+  String get usageThresholdsHint;
+
+  /// No description provided for @usageWarningReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning reached'**
+  String get usageWarningReached;
+
+  /// No description provided for @usageLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit reached'**
+  String get usageLimitReached;
+
   /// No description provided for @syncBadgeCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} remotes at their usage warning'**
+  /// **'Instances at their usage warning: {count}'**
   String syncBadgeCount(int count);
 
   /// No description provided for @syncWarningTitle.
@@ -1239,7 +1275,7 @@ abstract class AppLocalizations {
   /// No description provided for @instanceSyncHint.
   ///
   /// In en, this message translates to:
-  /// **'Click Used to reset the counter, the bar to edit the warning, or Limit to change the quota.'**
+  /// **'Click Used to reset the counter, or click Warn at or Limit to edit both thresholds.'**
   String get instanceSyncHint;
 
   /// No description provided for @syncReceive.

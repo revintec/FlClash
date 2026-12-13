@@ -23,7 +23,6 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Main entrypoint of the Rust API
@@ -3301,14 +3300,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrayImage dco_decode_tray_image(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return TrayImage(
-      path: dco_decode_String(arr[0]),
-      pngs: dco_decode_list_list_prim_u_8_strict(arr[1]),
-      template: dco_decode_bool(arr[2]),
-      size: dco_decode_u_32(arr[3]),
-      placement: dco_decode_tray_icon_placement(arr[4]),
+      badge: dco_decode_u_32(arr[0]),
+      path: dco_decode_String(arr[1]),
+      pngs: dco_decode_list_list_prim_u_8_strict(arr[2]),
+      template: dco_decode_bool(arr[3]),
+      size: dco_decode_u_32(arr[4]),
+      placement: dco_decode_tray_icon_placement(arr[5]),
     );
   }
 
@@ -3990,12 +3990,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   TrayImage sse_decode_tray_image(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_badge = sse_decode_u_32(deserializer);
     var var_path = sse_decode_String(deserializer);
     var var_pngs = sse_decode_list_list_prim_u_8_strict(deserializer);
     var var_template = sse_decode_bool(deserializer);
     var var_size = sse_decode_u_32(deserializer);
     var var_placement = sse_decode_tray_icon_placement(deserializer);
     return TrayImage(
+      badge: var_badge,
       path: var_path,
       pngs: var_pngs,
       template: var_template,
@@ -4740,6 +4742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_tray_image(TrayImage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.badge, serializer);
     sse_encode_String(self.path, serializer);
     sse_encode_list_list_prim_u_8_strict(self.pngs, serializer);
     sse_encode_bool(self.template, serializer);

@@ -249,6 +249,7 @@ final class Tray {
       pngs: isMacOS ? await _loadVariants(icon.asset) : const [],
       template: icon.isTemplate,
       size: icon.size,
+      badge: icon.badge,
       placement: switch (icon.position) {
         TrayIconPosition.leading => TrayIconPlacement.leading,
         TrayIconPosition.trailing => TrayIconPlacement.trailing,

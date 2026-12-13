@@ -56,13 +56,11 @@ final usageMeterProvider = UsageMeterProvider._();
 final class UsageMeterProvider
     extends
         $FunctionalProvider<
-          AsyncValue<({int limit, int used})>,
-          ({int limit, int used}),
-          Stream<({int limit, int used})>
+          AsyncValue<LocalUsageMeter>,
+          LocalUsageMeter,
+          Stream<LocalUsageMeter>
         >
-    with
-        $FutureModifier<({int limit, int used})>,
-        $StreamProvider<({int limit, int used})> {
+    with $FutureModifier<LocalUsageMeter>, $StreamProvider<LocalUsageMeter> {
   UsageMeterProvider._()
     : super(
         from: null,
@@ -79,17 +77,17 @@ final class UsageMeterProvider
 
   @$internal
   @override
-  $StreamProviderElement<({int limit, int used})> $createElement(
+  $StreamProviderElement<LocalUsageMeter> $createElement(
     $ProviderPointer pointer,
   ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<({int limit, int used})> create(Ref ref) {
+  Stream<LocalUsageMeter> create(Ref ref) {
     return usageMeter(ref);
   }
 }
 
-String _$usageMeterHash() => r'cb07fca5cf1dbdbfad737766269c9c018002a289';
+String _$usageMeterHash() => r'4e32731850860071d91a3060825222ce80e43389';
 
 @ProviderFor(usageImporter)
 final usageImporterProvider = UsageImporterProvider._();

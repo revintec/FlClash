@@ -620,8 +620,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'This receiver can report usage but doesn’t support separate quota edits.';
 
   @override
+  String get localUsage => 'Local usage';
+
+  @override
+  String get usageThresholds => 'Usage warning and limit';
+
+  @override
+  String get usageThresholdsInvalid =>
+      'Enter a positive warning or leave it blank, and a limit of 0 or more.';
+
+  @override
+  String get usageThresholdsHint =>
+      'Leave the warning blank to turn it off. Set the limit to 0 for unlimited traffic.';
+
+  @override
+  String get usageWarningReached => 'Warning reached';
+
+  @override
+  String get usageLimitReached => 'Limit reached';
+
+  @override
   String syncBadgeCount(int count) {
-    return '$count remotes at their usage warning';
+    return 'Instances at their usage warning: $count';
   }
 
   @override
@@ -643,7 +663,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instanceSyncHint =>
-      'Click Used to reset the counter, the bar to edit the warning, or Limit to change the quota.';
+      'Click Used to reset the counter, or click Warn at or Limit to edit both thresholds.';
 
   @override
   String get syncReceive => 'Receive settings on utun4';

@@ -7,12 +7,12 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSAttributedStringNSExtendedStringDrawing, NSAttributedStringNSStringDrawing,
-    NSBitmapImageRep, NSColor, NSEventMask, NSEventModifierFlags, NSEventType, NSFont,
-    NSFontAttributeName, NSFontWeightRegular, NSForegroundColorAttributeName, NSImage,
-    NSImageScaling, NSImageView, NSLayoutConstraint, NSLayoutConstraintOrientation,
-    NSLayoutPriorityRequired, NSResponder, NSStackView, NSStackViewDistribution, NSStatusBar,
-    NSStatusBarButton, NSStatusItem, NSStringDrawingOptions, NSUserInterfaceLayoutOrientation,
-    NSVariableStatusItemLength, NSView, NSViewNoIntrinsicMetric,
+    NSBezierPath, NSBitmapImageRep, NSColor, NSControl, NSEventMask, NSEventModifierFlags,
+    NSEventType, NSFont, NSFontAttributeName, NSFontWeightRegular, NSForegroundColorAttributeName,
+    NSImage, NSImageAlignment, NSImageScaling, NSImageView, NSLayoutConstraint,
+    NSLayoutConstraintOrientation, NSLayoutPriorityRequired, NSResponder, NSStackView,
+    NSStackViewDistribution, NSStatusBar, NSStatusBarButton, NSStatusItem, NSStringDrawingOptions,
+    NSUserInterfaceLayoutOrientation, NSVariableStatusItemLength, NSView, NSViewNoIntrinsicMetric,
 };
 use objc2_foundation::{
     NSArray, NSAttributedString, NSAttributedStringKey, NSData, NSDictionary, NSObject, NSPoint,
@@ -86,8 +86,8 @@ impl StatusItem {
         &self.item
     }
 
-    pub fn set_image(&self, image: &NSImage, placement: TrayIconPlacement) {
-        if self.content.set_image(image, placement) {
+    pub fn set_image(&self, image: &NSImage, placement: TrayIconPlacement, badge: u32) {
+        if self.content.set_image(image, placement, badge) {
             self.refit();
         }
     }
@@ -118,7 +118,7 @@ fn activate(constraints: &[Retained<NSLayoutConstraint>]) {
 }
 
 pub(super) struct ContentIvars {
-    image: Retained<NSImageView>,
+    image: Retained<BadgedIcon>,
     title: Retained<TitleView>,
     stack: Retained<NSStackView>,
 }
@@ -148,7 +148,8 @@ define_class!(
 
 impl ContentView {
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
-        let image = NSImageView::new(mtm);
+        let image = BadgedIcon::new(mtm);
+        image.setImageAlignment(NSImageAlignment::AlignLeft);
         image.setImageScaling(NSImageScaling::ScaleProportionallyDown);
         image.setHidden(true);
         image.setContentHuggingPriority_forOrientation(
@@ -212,14 +213,15 @@ impl ContentView {
         view
     }
 
-    fn set_image(&self, image: &NSImage, placement: TrayIconPlacement) -> bool {
+    fn set_image(&self, image: &NSImage, placement: TrayIconPlacement, badge: u32) -> bool {
         let view = &self.ivars().image;
         let was_hidden = view.isHidden();
-        let previous = view.image().map_or(NSSize::ZERO, |image| image.size());
+        let previous = view.intrinsicContentSize();
         view.setImage(Some(image));
+        view.set_badge(badge);
         view.setHidden(false);
         self.apply_placement(placement);
-        was_hidden || previous != image.size()
+        was_hidden || previous != view.intrinsicContentSize()
     }
 
     fn apply_placement(&self, placement: TrayIconPlacement) {
@@ -247,6 +249,93 @@ impl ContentView {
                 .stack
                 .insertArrangedSubview_atIndex(view, index as isize);
         }
+    }
+}
+
+const BADGE_HEIGHT: f64 = 13.0;
+const BADGE_OVERLAP: f64 = 4.0;
+
+struct BadgeIvars {
+    label: RefCell<Option<Retained<NSAttributedString>>>,
+    count: Cell<u32>,
+    width: Cell<f64>,
+}
+
+define_class!(
+    #[unsafe(super(NSImageView, NSControl, NSView, NSResponder, NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "FlClashBadgedTrayIcon"]
+    #[ivars = BadgeIvars]
+    struct BadgedIcon;
+
+    impl BadgedIcon {
+        #[unsafe(method(intrinsicContentSize))]
+        fn intrinsic_size(&self) -> NSSize {
+            let mut size = self.image().map_or(NSSize::ZERO, |image| image.size());
+            size.width += (self.ivars().width.get() - BADGE_OVERLAP).max(0.0);
+            size
+        }
+
+        #[unsafe(method(drawRect:))]
+        fn draw_rect(&self, dirty: NSRect) {
+            let _: () = unsafe { msg_send![super(self), drawRect: dirty] };
+            let label = self.ivars().label.borrow();
+            let Some(label) = &*label else { return };
+            let bounds = self.bounds();
+            let width = self.ivars().width.get();
+            let x = bounds.size.width - width;
+            let y = if self.isFlipped() { 0.0 } else { bounds.size.height - BADGE_HEIGHT };
+            let rect = NSRect::new(NSPoint::new(x, y), NSSize::new(width, BADGE_HEIGHT));
+            NSColor::systemRedColor().setFill();
+            NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(rect, BADGE_HEIGHT / 2.0, BADGE_HEIGHT / 2.0).fill();
+            let size = label.size();
+            label.drawAtPoint(NSPoint::new(x + (width - size.width) / 2.0, y + (BADGE_HEIGHT - size.height) / 2.0));
+        }
+    }
+);
+
+impl BadgedIcon {
+    fn new(mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(BadgeIvars {
+            label: RefCell::new(None),
+            count: Cell::new(0),
+            width: Cell::new(0.0),
+        });
+        unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] }
+    }
+
+    fn set_badge(&self, count: u32) {
+        let count = count.min(100);
+        if self.ivars().count.replace(count) == count {
+            return;
+        }
+        let label = (count > 0).then(|| {
+            let text = if count > 99 {
+                "99+".to_owned()
+            } else {
+                count.to_string()
+            };
+            let font = NSFont::boldSystemFontOfSize(9.0);
+            let color = NSColor::whiteColor();
+            let keys = unsafe { [NSFontAttributeName, NSForegroundColorAttributeName] };
+            let values: [&AnyObject; 2] = [&font, &color];
+            let attrs = NSDictionary::from_slices(&keys, &values);
+            unsafe {
+                NSAttributedString::initWithString_attributes(
+                    NSAttributedString::alloc(),
+                    &NSString::from_str(&text),
+                    Some(&attrs),
+                )
+            }
+        });
+        self.ivars().width.set(
+            label
+                .as_ref()
+                .map_or(0.0, |s| BADGE_HEIGHT.max(s.size().width.ceil() + 5.0)),
+        );
+        self.ivars().label.replace(label);
+        self.invalidateIntrinsicContentSize();
+        NSView::setNeedsDisplay(self, true);
     }
 }
 
