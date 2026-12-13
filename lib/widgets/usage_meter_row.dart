@@ -22,8 +22,6 @@ class UsageMeterRow extends StatelessWidget {
   final VoidCallback? onReset, onEdit;
   final bool showTrack;
 
-  static const _horizontalPadding = 10.0;
-
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
@@ -60,31 +58,35 @@ class UsageMeterRow extends StatelessWidget {
         Text(text, style: value.copyWith(color: color ?? colors.onSurface)),
       ],
     );
-    final usedButton = Tooltip(
-      message: usedHint,
+    Widget control({
+      required String hint,
+      required VoidCallback? onPressed,
+      required Widget child,
+    }) => Tooltip(
+      message: hint,
       child: PressSurface(
         fill: Colors.transparent,
         shape: AppShape.sm,
-        padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         minimum: const BoxConstraints(minHeight: 40),
-        onPressed: onReset,
-        child: amount(
-          usedLabel,
-          used?.traffic.show ?? '—',
-          color: used == null ? colors.onSurfaceVariant : usedColor,
-        ),
+        onPressed: onPressed,
+        child: child,
       ),
     );
-    final thresholds = Tooltip(
-      message: l.usageThresholds,
-      child: PressSurface(
-        fill: Colors.transparent,
-        shape: AppShape.md,
-        padding: const EdgeInsets.symmetric(
-          horizontal: _horizontalPadding,
-          vertical: 4,
-        ),
-        onPressed: onEdit,
+    final usedButton = control(
+      hint: usedHint,
+      onPressed: onReset,
+      child: amount(
+        usedLabel,
+        used?.traffic.show ?? '—',
+        color: used == null ? colors.onSurfaceVariant : usedColor,
+      ),
+    );
+    final thresholds = control(
+      hint: l.usageThresholds,
+      onPressed: onEdit,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 10,
@@ -139,7 +141,7 @@ class UsageMeterRow extends StatelessWidget {
                 spacing: 2,
                 children: [
                   Row(spacing: 10, children: reading),
-                  FittedBox(fit: BoxFit.scaleDown, child: thresholds),
+                  thresholds,
                 ],
               )
             : Row(
@@ -148,7 +150,7 @@ class UsageMeterRow extends StatelessWidget {
                   ...reading,
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
-                    child: FittedBox(fit: BoxFit.scaleDown, child: thresholds),
+                    child: thresholds,
                   ),
                 ],
               );
